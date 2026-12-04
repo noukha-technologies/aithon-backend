@@ -11,9 +11,7 @@ const errorHandler = require('./middleware/errorHandler');
 const app = express();
 
 app.use(cors({
-  origin: config.corsOrigin === '*'
-    ? '*'
-    : config.corsOrigin.split(',').map((o) => o.trim()),
+  origin: config.corsOrigins,
 }));
 
 app.use(express.json());

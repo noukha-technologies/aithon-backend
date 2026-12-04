@@ -13,4 +13,15 @@ const config = {
 
 config.isProduction = config.nodeEnv === 'production';
 
+// Our own frontends are always allowed, on top of whatever CORS_ORIGIN lists.
+// This keeps the hosted admin panel working even if the env secret is not updated.
+const ALWAYS_ALLOWED_ORIGINS = ['https://hackathon.noukha.in'];
+
+config.corsOrigins = config.corsOrigin === '*'
+  ? '*'
+  : [...new Set([
+    ...config.corsOrigin.split(',').map((o) => o.trim()).filter(Boolean),
+    ...ALWAYS_ALLOWED_ORIGINS,
+  ])];
+
 module.exports = config;
