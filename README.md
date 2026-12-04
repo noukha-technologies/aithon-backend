@@ -11,6 +11,8 @@ Backend REST API for Aithon, built with Node.js and Express.
 | cors | 2.x |
 | dotenv | 18.x |
 | mongoose | 9.x |
+| jsonwebtoken | 9.x |
+| bcryptjs | 3.x |
 
 Module system: CommonJS.
 
@@ -53,6 +55,7 @@ The server starts on http://localhost:5000
 | --- | --- |
 | npm start | Runs the server once (used by Render) |
 | npm run dev | Runs with Node's built-in --watch, restarts on file save |
+| npm test | Runs the tests. The login flow tests use a separate aithon_test database and are skipped when MONGODB_URI is not set |
 
 ## Environment variables
 
@@ -65,6 +68,10 @@ Copy .env.example to .env. Never commit the real .env file.
 | CORS_ORIGIN | no | * | Comma separated origins, or * for all. https://hackathon.noukha.in is always allowed |
 | MONGODB_URI | no | (empty) | MongoDB connection string. Secret. Empty = run without a database |
 | MONGODB_DB_NAME | no | aithon | Database name inside the cluster |
+| JWT_ACCESS_SECRET | for login | (empty) | Secret. Long random string. Without it /auth answers 503 |
+| JWT_REFRESH_SECRET | for login | (empty) | Secret. Different long random string |
+| JWT_ACCESS_EXPIRES_IN | no | 15m | Access token lifetime |
+| JWT_REFRESH_EXPIRES_IN | no | 7d | Refresh token lifetime |
 
 ## API
 
@@ -104,6 +111,33 @@ Response 200:
   "uptimeSeconds": 42
 }
 ```
+
+### Auth (login)
+
+All auth routes need the database. They answer 503 if MongoDB or the JWT secrets are missing.
+Successful register and login return:
+
+```json
+{
+  "status": "ok",
+  "data": {
+    "user": { "id": "...", "name": "Asha", "email": "asha@example.com", "createdAt": "..." },
+    "access_token": "...",
+    "refresh_token": "..."
+  }
+}
+```
+
+| Method and path | Body | Notes |
+| --- | --- | --- |
+| POST /auth/register | name, email, password | 201. Password 8 to 72 characters. 409 if the email exists |
+| POST /auth/login | email, password | 200. 401 "Invalid email or password" |
+| POST /auth/refresh | refresh_token | 200 with a new access_token and refresh_token |
+| POST /auth/logout | (none) | Needs the access token. Cancels all refresh tokens of the user |
+| GET /auth/me | (none) | Needs the access token. Returns the user |
+
+Send the access token as a header: Authorization: Bearer ACCESS_TOKEN.
+When it expires (15 minutes) the API answers 401; call /auth/refresh to get a new pair.
 
 ### Root
 
