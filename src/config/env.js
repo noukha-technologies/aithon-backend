@@ -14,6 +14,13 @@ const config = {
   // When empty, the server still starts but runs without a database.
   mongodbUri: process.env.MONGODB_URI || '',
   mongodbDbName: process.env.MONGODB_DB_NAME || 'aithon',
+
+  // JWT signing secrets. Secret: keep only in .env / the k8s secret, never in code.
+  // When missing, the /auth endpoints answer 503 instead of signing with a weak key.
+  jwtAccessSecret: process.env.JWT_ACCESS_SECRET || '',
+  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || '',
+  jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
+  jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
 };
 
 config.isProduction = config.nodeEnv === 'production';

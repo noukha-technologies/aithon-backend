@@ -3,11 +3,13 @@
 const express = require('express');
 const healthRoutes = require('./health.routes');
 const demoRoutes = require('./demo.routes');
+const authRoutes = require('./auth.routes');
 
 const router = express.Router();
 
 router.use('/health', healthRoutes);
 router.use('/demo', demoRoutes);
+router.use('/auth', authRoutes);
 
 // Add feature routes here once the problem statement is known, e.g.
 // router.use('/users', userRoutes);

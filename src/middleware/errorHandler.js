@@ -14,7 +14,7 @@ function errorHandler(err, req, res, next) {
 
   res.status(status).json({
     status: 'error',
-    message: status >= 500 && config.isProduction
+    message: status >= 500 && config.isProduction && !err.expose
       ? 'Internal server error'
       : err.message,
     // Stack traces are useful locally but must never leak in production.
