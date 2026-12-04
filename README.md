@@ -10,6 +10,7 @@ Backend REST API for Aithon, built with Node.js and Express.
 | Express | 5.x |
 | cors | 2.x |
 | dotenv | 18.x |
+| mongoose | 9.x |
 
 Module system: CommonJS.
 
@@ -61,7 +62,9 @@ Copy .env.example to .env. Never commit the real .env file.
 | --- | --- | --- | --- |
 | NODE_ENV | no | development | Set to production on Render |
 | PORT | no | 5000 | Render sets this automatically |
-| CORS_ORIGIN | no | * | Comma separated origins, or * for all |
+| CORS_ORIGIN | no | * | Comma separated origins, or * for all. https://hackathon.noukha.in is always allowed |
+| MONGODB_URI | no | (empty) | MongoDB connection string. Secret. Empty = run without a database |
+| MONGODB_DB_NAME | no | aithon | Database name inside the cluster |
 
 ## API
 
@@ -76,9 +79,12 @@ Response 200:
 ```json
 {
   "status": "ok",
-  "message": "Aithon Backend is running"
+  "message": "Aithon Backend is running",
+  "database": "connected"
 }
 ```
+
+database is one of: connected, connecting, disconnected, not_configured.
 
 ### Demo ping
 
