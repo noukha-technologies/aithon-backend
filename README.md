@@ -55,6 +55,7 @@ The server starts on http://localhost:5000
 | --- | --- |
 | npm start | Runs the server once (used by Render) |
 | npm run dev | Runs with Node's built-in --watch, restarts on file save |
+| npm run create-admin -- --email you@example.com --name "Your Name" | Creates an admin (asks for the password), or makes an existing user an admin |
 | npm test | Runs the tests. The login flow tests use a separate aithon_test database and are skipped when MONGODB_URI is not set |
 
 ## Environment variables
@@ -121,7 +122,7 @@ Successful register and login return:
 {
   "status": "ok",
   "data": {
-    "user": { "id": "...", "name": "Asha", "email": "asha@example.com", "createdAt": "..." },
+    "user": { "id": "...", "name": "Asha", "email": "asha@example.com", "role": "user", "createdAt": "..." },
     "access_token": "...",
     "refresh_token": "..."
   }
@@ -138,6 +139,15 @@ Successful register and login return:
 
 Send the access token as a header: Authorization: Bearer ACCESS_TOKEN.
 When it expires (15 minutes) the API answers 401; call /auth/refresh to get a new pair.
+
+### Admin
+
+Needs an access token of a user whose role is "admin" (401 without a token, 403 for normal users).
+New sign ups are always role "user". Make an admin with npm run create-admin.
+
+| Method and path | Notes |
+| --- | --- |
+| GET /admin/users | Newest 100 users and the total count |
 
 ### Root
 
