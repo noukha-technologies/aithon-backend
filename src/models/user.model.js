@@ -15,6 +15,9 @@ const userSchema = new mongoose.Schema(
     },
     // bcrypt hash. Never returned to clients (select: false).
     passwordHash: { type: String, required: true, select: false },
+    // "admin" can use the admin panel. New sign ups are always "user";
+    // make an admin with: npm run create-admin
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
     // Bumped on logout. Refresh tokens carry this number, so old ones stop working.
     tokenVersion: { type: Number, default: 0 },
   },
@@ -27,6 +30,7 @@ userSchema.methods.toPublic = function toPublic() {
     id: this._id.toString(),
     name: this.name,
     email: this.email,
+    role: this.role,
     createdAt: this.createdAt,
   };
 };

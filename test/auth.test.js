@@ -110,6 +110,30 @@ describe('auth flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' }, () 
     assert.strictEqual((await call('POST', '/auth/refresh', { refresh_token: tokens.access_token })).status, 401);
   });
 
+  test('register ignores a role sent by the client', async () => {
+    const { status, body } = await call('POST', '/auth/register', {
+      name: 'Sneaky', email: `sneaky${Date.now()}@test.aithon.dev`, password, role: 'admin',
+    });
+    assert.strictEqual(status, 201);
+    assert.strictEqual(body.data.user.role, 'user');
+  });
+
+  test('/admin/users: 401 without token, 403 for a normal user, 200 for an admin', async () => {
+    assert.strictEqual((await call('GET', '/admin/users')).status, 401);
+    assert.strictEqual((await call('GET', '/admin/users', undefined, tokens.access_token)).status, 403);
+
+    await User.updateOne({ email }, { role: 'admin' });
+    const ok = await call('GET', '/admin/users', undefined, tokens.access_token);
+    assert.strictEqual(ok.status, 200);
+    assert.ok(ok.body.data.total >= 1);
+    assert.ok(ok.body.data.users.some((u) => u.email === email));
+    assert.ok(ok.body.data.users.every((u) => u.passwordHash === undefined));
+
+    // Role is checked in the database, so removing it works at once.
+    await User.updateOne({ email }, { role: 'user' });
+    assert.strictEqual((await call('GET', '/admin/users', undefined, tokens.access_token)).status, 403);
+  });
+
   test('logout cancels refresh tokens', async () => {
     const out = await call('POST', '/auth/logout', {}, tokens.access_token);
     assert.strictEqual(out.status, 200);
