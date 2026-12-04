@@ -9,6 +9,11 @@ const config = {
 
   // Comma separated list, or "*" to allow every origin.
   corsOrigin: process.env.CORS_ORIGIN || '*',
+
+  // MongoDB connection string. Contains a password: keep it only in .env / the k8s secret.
+  // When empty, the server still starts but runs without a database.
+  mongodbUri: process.env.MONGODB_URI || '',
+  mongodbDbName: process.env.MONGODB_DB_NAME || 'aithon',
 };
 
 config.isProduction = config.nodeEnv === 'production';
