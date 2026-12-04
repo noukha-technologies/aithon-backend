@@ -80,6 +80,25 @@ Response 200:
 }
 ```
 
+### Demo ping
+
+Used by the admin panel to check it can reach the backend.
+
+```
+GET /demo/ping
+```
+
+Response 200:
+
+```json
+{
+  "status": "ok",
+  "message": "Hello from Aithon Backend",
+  "serverTime": "2026-12-04T10:00:00.000Z",
+  "uptimeSeconds": 42
+}
+```
+
 ### Root
 
 ```
