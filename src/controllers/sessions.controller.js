@@ -8,9 +8,11 @@ const { DOCUMENT_KINDS, DOCUMENT_SOURCES, PROVIDER_TYPES } = require('../models/
 const Fact = require('../models/fact.model');
 const { FACT_TYPES, VERIFICATION_STATES } = require('../models/fact.model');
 const ShareLink = require('../models/shareLink.model');
+const User = require('../models/user.model');
 const httpError = require('../utils/httpError');
 const config = require('../config/env');
-const { getOwnedPatient, getOwnedSession } = require('../utils/access');
+const { getAccessiblePatient, getAccessibleSession, accessiblePatientIds } = require('../utils/access');
+const { logShareEvent } = require('./family.controller');
 const { initialChecklist } = require('../services/checklistTemplates');
 const { refreshChecklist, listGaps } = require('../services/gaps');
 const { buildHistory } = require('../services/history');
@@ -22,9 +24,10 @@ const aiClient = require('../services/aiClient');
 
 async function create(req, res) {
   const { patientId, specialty = 'cardiology', doctorName, appointmentAt } = req.body || {};
-  const patient = await getOwnedPatient(req.userId, patientId);
+  const patient = await getAccessiblePatient(req.userId, patientId);
   const session = await CareSession.create({
-    ownerId: req.userId,
+    // The patient's owner owns the data, even when a helper creates the session.
+    ownerId: patient.ownerId,
     patientId: patient._id,
     specialty,
     doctorName,
@@ -35,15 +38,20 @@ async function create(req, res) {
   res.status(201).json({ session: result.session.toPublic(), gaps: result.gaps });
 }
 
+// Sessions of every patient this user owns or helps with (or of one patient, with ?patientId=).
 async function list(req, res) {
-  const filter = { ownerId: req.userId };
-  if (req.query.patientId) filter.patientId = req.query.patientId;
+  const filter = {};
+  if (req.query.patientId) {
+    filter.patientId = (await getAccessiblePatient(req.userId, String(req.query.patientId)))._id;
+  } else {
+    filter.patientId = { $in: await accessiblePatientIds(req.userId) };
+  }
   const sessions = await CareSession.find(filter).sort({ createdAt: -1 });
   res.json({ sessions: sessions.map((s) => s.toPublic()) });
 }
 
 async function get(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const [documents, pending, facts] = await Promise.all([
     MedicalDocument.countDocuments({ sessionId: session._id }),
     Fact.countDocuments({ sessionId: session._id, verification: 'pending' }),
@@ -53,7 +61,7 @@ async function get(req, res) {
 }
 
 async function update(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   for (const k of ['doctorName', 'appointmentAt', 'status']) {
     if (req.body?.[k] !== undefined) session[k] = req.body[k];
   }
@@ -64,12 +72,12 @@ async function update(req, res) {
 // ---------- checklist & gaps ----------
 
 async function checklist(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   res.json({ checklist: session.toPublic().checklist });
 }
 
 async function updateChecklistItem(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const item = session.checklist.find((c) => c.key === req.params.key);
   if (!item) throw httpError(404, 'Checklist item not found');
   const { status, reason } = req.body || {};
@@ -82,18 +90,40 @@ async function updateChecklistItem(req, res) {
 }
 
 async function gaps(req, res) {
-  await getOwnedSession(req.userId, req.params.id);
+  await getAccessibleSession(req.userId, req.params.id);
   const result = await refreshChecklist(req.params.id);
   res.json({ gaps: result.gaps, checklist: result.session.toPublic().checklist });
 }
 
 // ---------- documents ----------
 
+// Optional fields the app sends when filing a record (Flow-Review F1-3). Multipart fields are strings.
+const RECORD_TEXT_FIELDS = { recordId: 64, category: 50, doctorName: 100, note: 500 };
+
+function readRecordFields(body) {
+  const out = {};
+  for (const [field, max] of Object.entries(RECORD_TEXT_FIELDS)) {
+    const value = body[field];
+    if (value === undefined || value === null || value === '') continue;
+    if (typeof value !== 'string') throw httpError(400, `${field} must be text`);
+    const text = value.trim();
+    if (text.length > max) throw httpError(400, `${field} must be at most ${max} characters`);
+    if (text) out[field] = text;
+  }
+  if (body.page !== undefined && body.page !== '') {
+    const page = Number(body.page);
+    if (!Number.isInteger(page) || page < 0 || page > 999) throw httpError(400, 'page must be a whole number from 0 to 999');
+    out.page = page;
+  }
+  return out;
+}
+
 async function uploadDocument(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   if (!req.file) throw httpError(400, 'file is required (multipart field "file")');
 
   const { kind, source, providerName, providerType, docDate } = req.body || {};
+  const record = readRecordFields(req.body || {});
   const mime = req.file.mimetype;
   const gridfsId = await storage.saveFile(req.file.buffer, {
     filename: req.file.originalname,
@@ -101,24 +131,30 @@ async function uploadDocument(req, res) {
     metadata: { sessionId: session._id.toString(), ownerId: req.userId },
   });
 
+  const uploader = await User.findById(req.userId).select('name');
+  const finalKind = DOCUMENT_KINDS.includes(kind) ? kind : 'other';
+  // Bills hold no medical facts, so they are filed as they are (no extraction).
+  const extract = finalKind !== 'bill';
   const doc = await MedicalDocument.create({
-    ownerId: req.userId,
+    ownerId: session.ownerId,
     patientId: session.patientId,
     sessionId: session._id,
-    kind: DOCUMENT_KINDS.includes(kind) ? kind : 'other',
+    kind: finalKind,
     source: DOCUMENT_SOURCES.includes(source) ? source : (mime === 'application/pdf' ? 'pdf' : 'scan'),
     provider: providerName ? { name: providerName, type: PROVIDER_TYPES.includes(providerType) ? providerType : 'other' } : undefined,
     docDate: docDate ? new Date(docDate) : undefined,
+    ...record,
+    addedBy: { userId: req.userId, name: uploader?.name },
     file: { gridfsId, name: req.file.originalname, mime, size: req.file.size },
-    status: 'processing',
+    status: extract ? 'processing' : 'uploaded',
   });
 
-  queueExtraction(doc._id);
+  if (extract) queueExtraction(doc._id);
   res.status(202).json({ document: doc.toPublic() });
 }
 
 async function listDocuments(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const docs = await MedicalDocument.find({ sessionId: session._id }).sort({ createdAt: -1 });
   res.json({ documents: docs.map((d) => d.toPublic()) });
 }
@@ -126,7 +162,7 @@ async function listDocuments(req, res) {
 // ---------- facts ----------
 
 async function listFacts(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const filter = { sessionId: session._id };
   if (req.query.type) filter.type = req.query.type;
   if (req.query.verification) filter.verification = req.query.verification;
@@ -136,12 +172,12 @@ async function listFacts(req, res) {
 }
 
 async function addFact(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const { type, data, date, note } = req.body || {};
   if (!FACT_TYPES.includes(type)) throw httpError(400, `type must be one of ${FACT_TYPES.join(', ')}`);
   if (!data || typeof data !== 'object' || !data.name) throw httpError(400, 'data.name is required');
   const fact = await Fact.create({
-    ownerId: req.userId,
+    ownerId: session.ownerId,
     patientId: session.patientId,
     sessionId: session._id,
     type,
@@ -157,7 +193,7 @@ async function addFact(req, res) {
 }
 
 async function bulkVerify(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const { ids, verification = 'confirmed', all } = req.body || {};
   if (!['confirmed', 'rejected', 'pending'].includes(verification)) {
     throw httpError(400, 'verification must be confirmed, rejected or pending');
@@ -175,12 +211,12 @@ async function bulkVerify(req, res) {
 // ---------- history & summary ----------
 
 async function history(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   res.json(await buildHistory(session));
 }
 
 async function summary(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const facts = await Fact.find({ sessionId: session._id, verification: { $in: ['confirmed', 'edited'] } });
   if (!facts.length) throw httpError(409, 'Verify at least one record before generating a summary');
   const h = await buildHistory(session, { verifiedOnly: true });
@@ -199,7 +235,7 @@ async function summary(req, res) {
 // ---------- sharing ----------
 
 async function createShare(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const ttlHours = Math.min(Math.max(Number(req.body?.ttlHours) || 48, 1), 168);
   const link = await ShareLink.create({
     ownerId: req.userId,
@@ -209,6 +245,11 @@ async function createShare(req, res) {
   });
   session.status = 'shared';
   await session.save();
+  // Every share is logged (Flow-Review principle), even if the app forgets to.
+  await logShareEvent({
+    patientId: session.patientId, sessionId: session._id, action: 'link_created',
+    detail: `valid ${ttlHours} h`, userId: req.userId,
+  });
   res.status(201).json({
     token: link.token,
     url: `${config.shareBaseUrl.replace(/\/$/, '')}/s/${link.token}`,
@@ -218,7 +259,7 @@ async function createShare(req, res) {
 }
 
 async function listShares(req, res) {
-  const session = await getOwnedSession(req.userId, req.params.id);
+  const session = await getAccessibleSession(req.userId, req.params.id);
   const links = await ShareLink.find({ sessionId: session._id }).sort({ createdAt: -1 });
   res.json({
     shares: links.map((l) => ({

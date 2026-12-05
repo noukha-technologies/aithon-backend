@@ -7,6 +7,7 @@ const uploadSingle = require('../middleware/upload');
 const patients = require('../controllers/patients.controller');
 const sessions = require('../controllers/sessions.controller');
 const records = require('../controllers/records.controller');
+const family = require('../controllers/family.controller');
 
 // Same envelope as the auth routes: { status: "ok", data: ... }. Errors keep { status: "error", message }.
 function envelope(req, res, next) {
@@ -22,6 +23,12 @@ patientsRouter.post('/', patients.create);
 patientsRouter.get('/', patients.list);
 patientsRouter.get('/:id', patients.get);
 patientsRouter.patch('/:id', patients.update);
+// Family (owner + helpers) and sharing history. Flow-Review F3-3.
+patientsRouter.get('/:id/family', family.listFamily);
+patientsRouter.post('/:id/family', family.addFamilyMember);
+patientsRouter.delete('/:id/family/:userId', family.removeFamilyMember);
+patientsRouter.get('/:id/share-log', family.listShareLog);
+patientsRouter.post('/:id/share-log', family.addShareLog);
 
 const sessionsRouter = express.Router();
 sessionsRouter.use(envelope, requireDb, requireAuth);

@@ -104,7 +104,7 @@ footer{color:var(--dusk);font-size:14px}
 </div></header>
 
 <nav class="scroll" aria-label="Sections">
-  <a href="#rules">Rules</a><a href="#auth">Auth</a><a href="#patients">Patients</a><a href="#sessions">Sessions</a><a href="#documents">Documents</a><a href="#facts">Facts</a><a href="#history">History</a><a href="#share">Share</a><a href="#ai">AI contract</a><a href="#tools">Agent tools</a>
+  <a href="#rules">Rules</a><a href="#auth">Auth</a><a href="#patients">Patients</a><a href="#family">Family</a><a href="#sessions">Sessions</a><a href="#documents">Documents</a><a href="#facts">Facts</a><a href="#history">History</a><a href="#share">Share</a><a href="#ai">AI contract</a><a href="#tools">Agent tools</a>
 </nav>
 
 <section class="band"><div class="wrap">
@@ -206,10 +206,17 @@ const groups = [
     ['GET','/auth/me','','{user}'],
   ]],
   ['patients','Patients','The person being cared for. Owned by the caregiver who created it.',[
-    ['POST','/patients','{name*, dob, sex: male/female/other, relation: "father", knownConditions[], allergies[], noKnownAllergies}','201 {patient}'],
-    ['GET','/patients','','{patients[]}'],
+    ['POST','/patients','{name*, dob, sex: male/female/other, relation: "father", knownConditions[], allergies[], noKnownAllergies, bloodGroup: "O+"}','201 {patient}. patient.role is owner or helper'],
+    ['GET','/patients','','{patients[]}. Owned and helped'],
     ['GET','/patients/:id','','{patient}'],
-    ['PATCH','/patients/:id','any field above','{patient}'],
+    ['PATCH','/patients/:id','any field above','{patient}. Helpers can edit too'],
+  ]],
+  ['family','Family and sharing history','Owner adds helpers by phone. Helpers see and add records, edit the profile and share; only the owner deletes records or changes the family (403). Every share is logged; link creation is logged by the server.',[
+    ['GET','/patients/:id/family','','{family[{userId, name, phone, role, relation, city, addedAt, isYou}]}'],
+    ['POST','/patients/:id/family','{phone*, relation, city}','201 {member}. Owner only; 404 if no account, 409 if already added'],
+    ['DELETE','/patients/:id/family/:userId','','204. Owner only'],
+    ['GET','/patients/:id/share-log','','{events[{id, action, detail, by, text, at}]}. Newest 50'],
+    ['POST','/patients/:id/share-log','{action*: qr_shown/whatsapp_sent/pdf_sent/doctor_mode_opened/other, detail, sessionId}','201 {event}'],
   ]],
   ['sessions','Care sessions','One patient, one specialist visit. Creating a session builds the checklist from the specialty template. Cardiology keys: medications, lipid_profile, ecg, echo, blood_pressure, hba1c (only if diabetic), kidney_function, discharge_summaries, allergies.',[
     ['POST','/sessions','{patientId*, specialty: "cardiology", doctorName, appointmentAt}','201 {session, gaps[]}'],
@@ -221,12 +228,12 @@ const groups = [
     ['GET','/sessions/:id/gaps','','{gaps[{key, label, required, reason, prompt}], checklist[]}. Re-runs the rules'],
   ]],
   ['documents','Documents','Phone scans and PDFs. Upload returns at once with status processing; poll the list every 2 to 3 seconds until nothing is processing. Statuses: processing, extracted, failed.',[
-    ['POST','/sessions/:id/documents','multipart: file* (jpeg, png, webp, heic or pdf, 15 MB max), optional kind, source: scan/pdf/digital, providerName, providerType: hospital/lab/clinic/pharmacy/other, docDate','202 {document}'],
+    ['POST','/sessions/:id/documents','multipart: file* (jpeg, png, webp, heic or pdf, 15 MB max), optional kind (incl. bill), source: scan/pdf/digital, providerName, providerType: hospital/lab/clinic/pharmacy/other, docDate, recordId, page, category, doctorName, note','202 {document}. Same recordId = one record; bills skip extraction'],
     ['GET','/sessions/:id/documents','','{documents[{id, kind, source, provider, docDate, file, status, error, factCount}]}'],
     ['GET','/documents/:id','','{document, facts[]}'],
     ['GET','/documents/:id/file','','the original file, for the viewer'],
     ['POST','/documents/:id/reextract','','202. Retries a failed document'],
-    ['DELETE','/documents/:id','','204'],
+    ['DELETE','/documents/:id','','204. Owner only'],
   ]],
   ['facts','Facts and verification','Each extracted detail keeps its source. Fact: {id, documentId, type, data, originalData, date, confidence 0 to 1, source:{page, snippet, by: extraction/caregiver}, verification: pending/confirmed/edited/rejected}.',[
     ['GET','/sessions/:id/facts?type=&verification=&documentId=','','{facts[]}'],

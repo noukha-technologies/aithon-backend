@@ -14,6 +14,7 @@ const CareSession = require('../src/models/careSession.model');
 const MedicalDocument = require('../src/models/document.model');
 const Fact = require('../src/models/fact.model');
 const ShareLink = require('../src/models/shareLink.model');
+const ShareEvent = require('../src/models/shareEvent.model');
 const storage = require('../src/services/storage');
 const { initialChecklist } = require('../src/services/checklistTemplates');
 const { refreshChecklist } = require('../src/services/gaps');
@@ -37,7 +38,9 @@ async function main() {
   // Wipe this user's previous demo data, files included.
   const docs = await MedicalDocument.find({ ownerId: user._id });
   await Promise.all(docs.map((d) => storage.deleteFile(d.file.gridfsId)));
+  const oldPatientIds = await Patient.find({ ownerId: user._id }).distinct('_id');
   await Promise.all([
+    ShareEvent.deleteMany({ patientId: { $in: oldPatientIds } }),
     MedicalDocument.deleteMany({ ownerId: user._id }),
     Fact.deleteMany({ ownerId: user._id }),
     ShareLink.deleteMany({ ownerId: user._id }),
