@@ -17,9 +17,30 @@ Ids are strings. Dates are ISO strings.
 ## Patients
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
-| POST | /patients | `{name*, dob, sex: male/female/other, relation: "father", knownConditions[], allergies[], noKnownAllergies}` | `201 {patient}` |
-| GET | /patients | – | `{patients[]}` |
-| GET / PATCH | /patients/:id | any of the fields above | `{patient}` |
+| POST | /patients | `{name*, dob, sex: male/female/other, relation: "father", knownConditions[], allergies[], noKnownAllergies, bloodGroup}` | `201 {patient}` |
+| GET | /patients | – | `{patients[]}`. Patients you own **and** patients whose family you were added to |
+| GET / PATCH | /patients/:id | any of the fields above | `{patient}`. Helpers can edit the profile too |
+
+Patient: `{id, name, dob, sex, relation, knownConditions[], allergies[], noKnownAllergies, bloodGroup, role, createdAt}`.
+`bloodGroup`: `A+ A- B+ B- AB+ AB- O+ O-` or `null` (send `""` or `null` to clear). `role`: `owner` or `helper` for the caller.
+
+## Family (Flow-Review F3-3)
+The owner adds helpers (e.g. the patient's wife who is with him). **Helpers can see and add records, edit the profile and share.** Only the owner can delete records and change the family list (403 for helpers). Anyone else gets 404, as before.
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | /patients/:id/family | – | `{family[{userId, name, phone, role: owner/helper, relation, city, addedAt, isYou}]}`. Owner first |
+| POST | /patients/:id/family | `{phone*, relation, city}` | `201 {member}`. Owner only. The helper must have signed up already (404 otherwise). 409 if already added |
+| DELETE | /patients/:id/family/:userId | – | `204`. Owner only |
+
+## Sharing history (Flow-Review F3-3)
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | /patients/:id/share-log | – | `{events[{id, action, detail, by:{id, name}, text, at}]}`. Newest first, last 50 |
+| POST | /patients/:id/share-log | `{action*, detail, sessionId}` | `201 {event}` |
+
+`action`: `link_created` (logged by the server when a share link is made), `qr_shown`, `whatsapp_sent`, `pdf_sent`, `doctor_mode_opened`, `other`.
+`text` is ready to show, e.g. "Doctor Mode opened by Lakshmi". `detail` (max 200) is shown in brackets; never put a full phone number in it, mask it like `+91 ••••• 4410`.
 
 ## Care sessions (one patient, one specialist visit)
 | Method | Path | Body / query | Returns |
@@ -41,14 +62,17 @@ Gap: `{key, label, required, reason, prompt}`.
 ## Documents (scan / PDF upload)
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | /sessions/:id/documents | **multipart**: `file*` (jpeg/png/webp/heic/pdf, ≤15MB), optional `kind`, `source: scan/pdf/digital`, `providerName`, `providerType: hospital/lab/clinic/pharmacy/other`, `docDate` | `202 {document}` with `status: "processing"` |
+| POST | /sessions/:id/documents | **multipart**: `file*` (jpeg/png/webp/heic/pdf, ≤15MB), optional `kind`, `source: scan/pdf/digital`, `providerName`, `providerType: hospital/lab/clinic/pharmacy/other`, `docDate`, and the record details `recordId` (max 64), `page` (0-999), `category` (max 50), `doctorName` (max 100), `note` (max 500) | `202 {document}` with `status: "processing"` (`"uploaded"` for bills) |
 | GET | /sessions/:id/documents | – | `{documents[]}`. **Poll every 2–3s** until no document is `processing` |
 | GET | /documents/:id | – | `{document, facts[]}` |
 | GET | /documents/:id/file | – | the original file (for the viewer) |
 | POST | /documents/:id/reextract | – | `202`. Retries a `failed` document |
-| DELETE | /documents/:id | – | `204` |
+| DELETE | /documents/:id | – | `204`. Owner only (403 for helpers) |
 
-Document: `{id, kind: prescription/lab_report/discharge_summary/imaging/other, source, provider:{name,type}, docDate, file:{name,mime,size}, status: processing/extracted/failed, error, factCount}`
+Document: `{id, kind: prescription/lab_report/discharge_summary/imaging/bill/other, source, provider:{name,type}, docDate, recordId, page, category, doctorName, note, addedBy:{id, name}, file:{name,mime,size}, status: uploaded/processing/extracted/failed, error, factCount}`
+
+**One record = several files.** Upload each photo/PDF of one record with the same `recordId` (made by the app, e.g. `rec-1733400000000`) and `page` 0, 1, 2… Group by `recordId` to show it as one record. The folder is `provider.name` › `doctorName`.
+**Bills**: send `kind: bill`. Bills are filed but never sent for extraction (no made-up medical facts).
 
 ## Facts (extracted details) and verification
 | Method | Path | Body / query | Returns |

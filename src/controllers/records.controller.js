@@ -6,7 +6,9 @@ const CareSession = require('../models/careSession.model');
 const MedicalDocument = require('../models/document.model');
 const ShareLink = require('../models/shareLink.model');
 const httpError = require('../utils/httpError');
-const { getOwnedDocument, getOwnedFact } = require('../utils/access');
+const {
+  getAccessibleDocument, getAccessibleFact, getAccessibleSession, requireOwner,
+} = require('../utils/access');
 const storage = require('../services/storage');
 const { queueExtraction } = require('../services/extraction');
 const { refreshChecklist } = require('../services/gaps');
@@ -15,18 +17,20 @@ const { buildHistory } = require('../services/history');
 // ---------- documents ----------
 
 async function getDocument(req, res) {
-  const doc = await getOwnedDocument(req.userId, req.params.id);
+  const doc = await getAccessibleDocument(req.userId, req.params.id);
   const facts = await Fact.find({ documentId: doc._id }).sort({ createdAt: 1 });
   res.json({ document: doc.toPublic(), facts: facts.map((f) => f.toPublic()) });
 }
 
 async function documentFile(req, res, next) {
-  const doc = await getOwnedDocument(req.userId, req.params.id);
+  const doc = await getAccessibleDocument(req.userId, req.params.id);
   storage.sendFile(res, doc, next);
 }
 
+// Only the owner can delete records (Flow-Review principle); helpers get 403.
 async function deleteDocument(req, res) {
-  const doc = await getOwnedDocument(req.userId, req.params.id);
+  const doc = await getAccessibleDocument(req.userId, req.params.id);
+  requireOwner(doc, 'Only the owner can delete records');
   await Fact.deleteMany({ documentId: doc._id });
   await storage.deleteFile(doc.file.gridfsId);
   await doc.deleteOne();
@@ -35,7 +39,8 @@ async function deleteDocument(req, res) {
 }
 
 async function reextract(req, res) {
-  const doc = await getOwnedDocument(req.userId, req.params.id);
+  const doc = await getAccessibleDocument(req.userId, req.params.id);
+  if (doc.kind === 'bill') throw httpError(400, 'Bills are not sent for extraction');
   doc.status = 'processing';
   await doc.save();
   queueExtraction(doc._id);
@@ -45,7 +50,7 @@ async function reextract(req, res) {
 // ---------- facts ----------
 
 async function updateFact(req, res) {
-  const fact = await getOwnedFact(req.userId, req.params.id);
+  const fact = await getAccessibleFact(req.userId, req.params.id);
   const { verification, editedData, date } = req.body || {};
 
   if (editedData !== undefined) {
@@ -97,9 +102,14 @@ async function publicShareFile(req, res, next) {
   storage.sendFile(res, doc, next);
 }
 
+// The person who made the link, or the patient's owner, can revoke it.
 async function revokeShare(req, res) {
-  const link = await ShareLink.findOne({ token: String(req.params.token), ownerId: req.userId });
+  const link = await ShareLink.findOne({ token: String(req.params.token) });
   if (!link) throw httpError(404, 'Link not found');
+  if (String(link.ownerId) !== String(req.userId)) {
+    const session = await getAccessibleSession(req.userId, link.sessionId).catch(() => null);
+    if (!session || session.$locals.role !== 'owner') throw httpError(404, 'Link not found');
+  }
   link.revokedAt = new Date();
   await link.save();
   res.status(204).end();
