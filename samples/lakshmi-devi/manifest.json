@@ -1,0 +1,200 @@
+[
+  {
+    "file": "lab_c_hba1c_glucose_2023_12.png",
+    "date": "2023-12-06",
+    "kind": "lab_report",
+    "category": "Diabetes",
+    "providerName": "ClearPath Diagnostics Laboratory",
+    "providerType": "lab",
+    "doctorName": "Dr. Priya Nathan",
+    "source": "pdf",
+    "summary": "HbA1c 8.2%, FBS 168, PPBS 246"
+  },
+  {
+    "file": "hospital_a_consultation_2023_12.jpg",
+    "date": "2023-12-08",
+    "kind": "other",
+    "category": "Diabetes",
+    "providerName": "Greenfield Multispeciality Hospital",
+    "providerType": "hospital",
+    "doctorName": "Dr. Anitha Raman",
+    "source": "scan",
+    "summary": "Initial T2DM diagnosis; Metformin 500 mg BD started"
+  },
+  {
+    "file": "hospital_a_prescription_2023_12.jpg",
+    "date": "2023-12-08",
+    "kind": "prescription",
+    "category": "Diabetes",
+    "providerName": "Greenfield Multispeciality Hospital",
+    "providerType": "hospital",
+    "doctorName": "Dr. Anitha Raman",
+    "source": "scan",
+    "summary": "Rx: Metformin 500 mg BD"
+  },
+  {
+    "file": "hospital_a_followup_2024_03.jpg",
+    "date": "2024-03-15",
+    "kind": "other",
+    "category": "Diabetes",
+    "providerName": "Greenfield Multispeciality Hospital",
+    "providerType": "hospital",
+    "doctorName": "Dr. Anitha Raman",
+    "source": "scan",
+    "summary": "3-month follow-up; continue Metformin 500 mg BD"
+  },
+  {
+    "file": "lab_c_hba1c_glucose_2024_06.png",
+    "date": "2024-06-10",
+    "kind": "lab_report",
+    "category": "Diabetes",
+    "providerName": "ClearPath Diagnostics Laboratory",
+    "providerType": "lab",
+    "doctorName": "Dr. Priya Nathan",
+    "source": "pdf",
+    "summary": "HbA1c 7.8%, FBS 152, PPBS 221"
+  },
+  {
+    "file": "hospital_a_prescription_2024_06.jpg",
+    "date": "2024-06-14",
+    "kind": "prescription",
+    "category": "Diabetes",
+    "providerName": "Greenfield Multispeciality Hospital",
+    "providerType": "hospital",
+    "doctorName": "Dr. Anitha Raman",
+    "source": "scan",
+    "summary": "Rx: Metformin 500 mg BD continued; Glimepiride 1 mg OD added"
+  },
+  {
+    "file": "lab_c_hba1c_lipid_profile_2024_12.png",
+    "date": "2024-12-09",
+    "kind": "lab_report",
+    "category": "Blood tests",
+    "providerName": "ClearPath Diagnostics Laboratory",
+    "providerType": "lab",
+    "doctorName": "Dr. Priya Nathan",
+    "source": "pdf",
+    "summary": "HbA1c 7.5%, FBS 141, lipid: TC 214, LDL 138, HDL 44, TG 172"
+  },
+  {
+    "file": "hospital_a_followup_referral_2024_12.jpg",
+    "date": "2024-12-16",
+    "kind": "other",
+    "category": "Diabetes",
+    "providerName": "Greenfield Multispeciality Hospital",
+    "providerType": "hospital",
+    "doctorName": "Dr. Anitha Raman",
+    "source": "scan",
+    "summary": "Follow-up; referral to SugarWise Diabetes Clinic"
+  },
+  {
+    "file": "clinic_b_consultation_2025_01.png",
+    "date": "2025-01-08",
+    "kind": "other",
+    "category": "Diabetes",
+    "providerName": "SugarWise Diabetes Clinic",
+    "providerType": "clinic",
+    "doctorName": "Dr. Vikram Sethu",
+    "source": "pdf",
+    "summary": "Specialist first visit; Metformin increased to 1000 mg BD, Atorvastatin 10 mg started"
+  },
+  {
+    "file": "clinic_b_prescription_2025_01.jpg",
+    "date": "2025-01-08",
+    "kind": "prescription",
+    "category": "Diabetes",
+    "providerName": "SugarWise Diabetes Clinic",
+    "providerType": "clinic",
+    "doctorName": "Dr. Vikram Sethu",
+    "source": "scan",
+    "summary": "Rx: Metformin 1000 mg BD, Glimepiride 1 mg OD, Atorvastatin 10 mg HS"
+  },
+  {
+    "file": "lab_c_hba1c_kidney_urine_albumin_2025_06.png",
+    "date": "2025-06-09",
+    "kind": "lab_report",
+    "category": "Blood tests",
+    "providerName": "ClearPath Diagnostics Laboratory",
+    "providerType": "lab",
+    "doctorName": "Dr. Priya Nathan",
+    "source": "pdf",
+    "summary": "HbA1c 7.2%, FBS 128, PPBS 182, creatinine 0.8, eGFR 88, urine ACR 18"
+  },
+  {
+    "file": "clinic_b_followup_2025_06.png",
+    "date": "2025-06-12",
+    "kind": "other",
+    "category": "Diabetes",
+    "providerName": "SugarWise Diabetes Clinic",
+    "providerType": "clinic",
+    "doctorName": "Dr. Vikram Sethu",
+    "source": "pdf",
+    "summary": "Hypoglycaemia episodes; Glimepiride stopped; Sitagliptin 100 mg started"
+  },
+  {
+    "file": "clinic_b_prescription_2025_06.jpg",
+    "date": "2025-06-12",
+    "kind": "prescription",
+    "category": "Diabetes",
+    "providerName": "SugarWise Diabetes Clinic",
+    "providerType": "clinic",
+    "doctorName": "Dr. Vikram Sethu",
+    "source": "scan",
+    "summary": "Rx: Metformin 1000 mg BD, Sitagliptin 100 mg OD, Atorvastatin 10 mg HS; Glimepiride stopped"
+  },
+  {
+    "file": "lab_c_hba1c_lipid_kidney_2025_12.png",
+    "date": "2025-12-08",
+    "kind": "lab_report",
+    "category": "Blood tests",
+    "providerName": "ClearPath Diagnostics Laboratory",
+    "providerType": "lab",
+    "doctorName": "Dr. Priya Nathan",
+    "source": "pdf",
+    "summary": "HbA1c 7.4%, LDL 104, HDL 47, TG 148, creatinine 0.8, eGFR 86"
+  },
+  {
+    "file": "clinic_b_followup_2025_12.png",
+    "date": "2025-12-11",
+    "kind": "other",
+    "category": "Diabetes",
+    "providerName": "SugarWise Diabetes Clinic",
+    "providerType": "clinic",
+    "doctorName": "Dr. Vikram Sethu",
+    "source": "pdf",
+    "summary": "Follow-up; HbA1c 7.4%; same medicines continued"
+  },
+  {
+    "file": "lab_c_hba1c_urine_examination_2026_06.jpg",
+    "date": "2026-06-08",
+    "kind": "lab_report",
+    "category": "Blood tests",
+    "providerName": "ClearPath Diagnostics Laboratory",
+    "providerType": "lab",
+    "doctorName": "Dr. Priya Nathan",
+    "source": "scan",
+    "summary": "HbA1c 7.1%, FBS 124, urine sugar trace, urine ACR 34 (raised)"
+  },
+  {
+    "file": "clinic_b_followup_2026_06.jpg",
+    "date": "2026-06-11",
+    "kind": "other",
+    "category": "Diabetes",
+    "providerName": "SugarWise Diabetes Clinic",
+    "providerType": "clinic",
+    "doctorName": "Dr. Vikram Sethu",
+    "source": "scan",
+    "summary": "Follow-up; HbA1c 7.1%; urine ACR 34 - repeat advised; medicines unchanged"
+  },
+  {
+    "file": "lab_c_hba1c_lipid_kidney_2026_12.png",
+    "date": "2026-12-02",
+    "kind": "lab_report",
+    "category": "Blood tests",
+    "providerName": "ClearPath Diagnostics Laboratory",
+    "providerType": "lab",
+    "doctorName": "Dr. Priya Nathan",
+    "source": "pdf",
+    "summary": "HbA1c 7.3%, FBS 131, PPBS 188, LDL 96, HDL 49, creatinine 0.9, eGFR 79"
+  }
+]
