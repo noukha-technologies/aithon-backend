@@ -13,7 +13,13 @@ router.use('/demo', demoRoutes);
 router.use('/auth', authRoutes);
 router.use('/admin', adminRoutes);
 
-// Add feature routes here once the problem statement is known, e.g.
-// router.use('/users', userRoutes);
+// CareBridge
+const carebridge = require('./carebridge.routes');
+
+router.use('/patients', carebridge.patientsRouter);
+router.use('/sessions', carebridge.sessionsRouter);
+router.use('/documents', carebridge.documentsRouter);
+router.use('/facts', carebridge.factsRouter);
+router.use('/share', carebridge.shareRouter);
 
 module.exports = router;

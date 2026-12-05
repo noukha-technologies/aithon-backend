@@ -6,6 +6,11 @@ const config = require('../config/env');
 // Must keep all four arguments or Express will not treat it as an error handler.
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
+  // Bad ids and failed schema checks are the client's fault, not a server error.
+  if (err.name === 'CastError' || err.name === 'ValidationError') {
+    err.status = 400;
+    err.expose = true;
+  }
   const status = err.status || err.statusCode || 500;
 
   if (status >= 500) {

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareBridge API Contract</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a reference the team reads under time pressure, scannable
+   IDEA a night-desk spec sheet: the system's route drawn first, then one table per resource
+   PICTURE the request route: mobile and clinician to backend to AI service, arrows labelled
+   COLOUR plum-black ground, white ink, rose accent for the method and "public", dusk for quiet
+   TYPE Inter Tight 300 display + Inter text, JetBrains Mono for paths
+   LAYOUT title and the ask across the top, the route full width beneath; role cards; tables */
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--soft:#d9cfe0;--dusk:#8f7aa8;--rose:#ff8fa3;--line:#3a2a42;--panel:#24162b;--code:#120a16}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:300 clamp(34px,5vw,52px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+h2{font:600 clamp(24px,3vw,30px)/1.15 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 8px}
+h3{font:600 18px/1.3 Inter,sans-serif;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch;color:var(--soft)}
+a{color:var(--rose)}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere;color:#fff}
+.lead{font-size:17px;max-width:62ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:18px;color:var(--soft);font-size:15px}
+.meta b{color:#fff;font-weight:600}
+.route{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.1fr) minmax(0,.75fr) minmax(0,1fr);gap:0;margin-top:32px;align-items:center}
+.node{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.node h4{margin:0 0 6px;font:600 19px/1.2 "Inter Tight",Inter,sans-serif}
+.node p{font-size:14px;margin:0}
+.node.core{background:#2e1b36;border-color:var(--rose)}
+.node ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--soft)}
+.left,.right{display:grid;gap:16px}
+.arrows{display:grid;gap:16px;align-content:center;padding:0 10px}
+.arrow{position:relative;font-size:13px;color:var(--soft);text-align:center;padding:6px 0 14px}
+.arrow::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:var(--dusk)}
+.arrow.r::before{content:"";position:absolute;right:-1px;bottom:0;border:5px solid transparent;border-left:8px solid var(--dusk);border-right:0}
+.arrow.l::before{content:"";position:absolute;left:-1px;bottom:0;border:5px solid transparent;border-right:8px solid var(--dusk);border-left:0}
+.mid{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1.1fr) 120px minmax(0,1fr);align-items:center}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;padding:10px max(5vw,16px);overflow-x:auto}
+nav.scroll a{flex:none;color:var(--soft);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:#fff;border-color:var(--rose);outline:none}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-top:18px}
+.role{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--panel)}
+.role b{display:block;font-size:16px;margin-bottom:4px}
+.role span{font-size:14px;color:var(--soft)}
+.role a{display:inline-block;margin:8px 8px 0 0;font-size:14px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin-top:14px}
+.rule{border-top:2px solid var(--rose);padding-top:10px}
+.rule b{display:block;margin-bottom:4px}
+.rule span{color:var(--soft);font-size:15px}
+section{border-top:1px solid var(--line)}
+.tbl{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--dusk);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft)}
+td:first-child{white-space:nowrap}
+.m{display:inline-block;font:600 12px/1 Inter,sans-serif;padding:5px 7px;border-radius:5px;background:#3a2a42;color:#fff;min-width:54px;text-align:center}
+.m.POST{background:var(--rose);color:#1a0f1f}.m.PATCH{background:#c9b6e4;color:#1a0f1f}.m.DELETE{background:#5a2a3a}
+.pub{display:inline-block;font-size:12px;color:var(--rose);border:1px solid var(--rose);border-radius:999px;padding:1px 8px;margin-left:6px}
+.codebox{position:relative;margin:12px 0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0;overflow-x:auto}
+pre code{font-size:13.5px}
+.copy{position:absolute;top:8px;right:8px;font:600 13px Inter,sans-serif;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--rose)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chips code{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px}
+.note{border-left:3px solid var(--rose);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;margin:14px 0;color:var(--soft);max-width:80ch}
+footer{color:var(--dusk);font-size:14px}
+@media(max-width:980px){.route{grid-template-columns:minmax(0,1fr)}.arrows{padding:4px 0}.arrow.r::before,.arrow.l::before{display:none}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--dusk);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.node.core{transition:box-shadow .3s}.node.core:hover{box-shadow:0 0 0 3px #ff8fa333}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>CareBridge API contract</h1>
+  <p class="lead">The backend is the single source of truth. Mobile and the clinician page read and write through it, and it calls the AI service for extraction and summaries. Build against this today: uploads already return realistic mock extraction until the AI service is connected.</p>
+  <div class="meta"><span>Local <b><code>http://localhost:5000</code></b></span><span>Shared <b><code>https://hackathon-api.noukha.in</code></b></span><span>Branch <b><code>feature/carebridge-api</code></b></span><span>Demo login <b><code>demo@carebridge.app</code> / <code>carebridge-demo</code></b> (after <code>npm run seed:demo</code>)</span></div>
+
+  <div class="route" aria-label="How requests flow">
+    <div class="left">
+      <div class="node"><h4>Mobile app</h4><p>Caregiver: session, camera scan, PDF upload, verify, timeline, share QR.</p></div>
+      <div class="node"><h4>Clinician browser</h4><p>Admin-panel page <code>/s/:token</code>. No login, read-only.</p></div>
+    </div>
+    <div class="arrows">
+      <div class="arrow r">REST, Bearer token</div>
+      <div class="arrow r">GET /share/:token (public)</div>
+    </div>
+    <div class="node core"><h4>aithon-backend</h4><p>Express + MongoDB. Files in GridFS.</p>
+      <ul><li>patients and care sessions</li><li>checklist and gap rules</li><li>documents and extracted facts</li><li>history, summary, share links</li></ul></div>
+    <div class="arrows">
+      <div class="arrow r">POST /v1/extract, /v1/summarize</div>
+      <div class="arrow l">agent tools, caregiver token forwarded</div>
+    </div>
+    <div class="node"><h4>AI service</h4><p>carebridge pack. Gemini OCR and parsing to JSON, clinician summary, and the voice agent the mobile app talks to directly. Holds no medical data.</p></div>
+  </div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#rules">Rules</a><a href="#auth">Auth</a><a href="#patients">Patients</a><a href="#sessions">Sessions</a><a href="#documents">Documents</a><a href="#facts">Facts</a><a href="#history">History</a><a href="#share">Share</a><a href="#ai">AI contract</a><a href="#tools">Agent tools</a>
+</nav>
+
+<section class="band"><div class="wrap">
+  <h2>What each person builds against</h2>
+  <div class="roles">
+    <div class="role"><b>Mobile devs</b><span>Login, session setup, upload with polling, the verify screen, timeline, share QR.</span><br><a href="#sessions">Sessions</a><a href="#documents">Documents</a><a href="#facts">Facts</a><a href="#share">Share</a></div>
+    <div class="role"><b>Full-stack</b><span>Clinician page at <code>/s/:token</code>: one public call returns everything verified, plus original files.</span><br><a href="#share">Share</a><a href="#history">History shape</a></div>
+    <div class="role"><b>AI dev</b><span>Two endpoints the backend calls, and the tools the voice agent calls back with.</span><br><a href="#ai">AI contract</a><a href="#tools">Agent tools</a></div>
+    <div class="role"><b>Designer</b><span>Statuses and fields to design for: processing, unverified, conflicts, gaps with prompts.</span><br><a href="#documents">Statuses</a><a href="#history">History shape</a></div>
+  </div>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap">
+  <h2>Rules for every call</h2>
+  <div class="rules">
+    <div class="rule"><b>One envelope</b><span>Success is <code>{"status":"ok","data":{...}}</code>. Errors are <code>{"status":"error","message":"..."}</code>.</span></div>
+    <div class="rule"><b>Bearer token</b><span>Send <code>Authorization: Bearer &lt;access_token&gt;</code> everywhere except public share URLs. On 401, call <code>/auth/refresh</code>.</span></div>
+    <div class="rule"><b>Ids and dates</b><span>Ids are strings. Dates are ISO strings. Someone else's id answers 404.</span></div>
+    <div class="rule"><b>Status codes</b><span>202 processing, 400 bad input, 409 nothing verified yet, 410 link expired, 413 file too large, 415 wrong file type.</span></div>
+  </div>
+</div></section>
+
+<div id="tables"></div>
+
+<section class="band" id="history"><div class="wrap">
+  <h2>History: one call for the whole picture</h2>
+  <p><code>GET /sessions/:id/history</code> returns everything not rejected. The public share returns the same shape with verified facts only, plus <code>disclaimer</code> and <code>share.expiresAt</code>.</p>
+  <div class="two">
+    <div class="codebox"><button class="copy" type="button">Copy</button><pre><code>{ patient, session, summary,
+  diagnoses[{name, date, provider}],
+  allergies[], admissions[], procedures[], followups[],
+  medications[{name, dose, frequency, lastSeen,
+               provider, hasConflict, sources[]}],
+  medicationConflicts[{name, message,
+               variants[{dose, frequency, provider, date}]}],
+  labs[{name, trend[],
+        latest:{value, unit, flag, refRange, date, provider}}],
+  vitals[],
+  timeline[{date, events[{type, title, detail, provider,
+                          documentId, verification}]}],
+  gaps[], providers[{name, type}], documents[], counts }</code></pre></div>
+    <div>
+      <h3>Worth showing on screen</h3>
+      <p><b>Medication conflicts.</b> The same drug with different doses from two hospitals is flagged with a message asking the caregiver which one is current.</p>
+      <p><b>Provenance.</b> Every fact has <code>documentId</code> and <code>source.snippet</code>. Show the snippet and link to the original file.</p>
+      <p><b>Gaps.</b> Each gap carries <code>prompt</code>, the exact sentence the voice assistant should say.</p>
+      <p>Session status moves through collecting, ready (after the summary) and shared (after a link is created).</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="ai"><div class="wrap">
+  <h2>AI service contract: the backend calls these</h2>
+  <p>Set <code>AI_SERVICE_URL</code> (and optionally <code>AI_SERVICE_KEY</code>, sent as <code>X-Service-Key</code>) in the backend <code>.env</code>. While it is empty, the backend answers with built-in mock extraction.</p>
+  <div class="two">
+    <div>
+      <h3>POST /v1/extract</h3>
+      <p>Multipart <code>file</code> (image or PDF) plus optional <code>kind</code>, <code>providerName</code>, <code>providerType</code>. Timeout 120 s.</p>
+      <div class="codebox"><button class="copy" type="button">Copy</button><pre><code>{ "kind": "lab_report",
+  "provider": { "name": "Precision Diagnostics Lab", "type": "lab" },
+  "docDate": "2026-10-02",
+  "facts": [
+    { "type": "lab_result",
+      "data": { "name": "LDL cholesterol", "value": "162",
+                "unit": "mg/dL", "refRange": "&lt;100", "flag": "high" },
+      "date": "2026-10-02", "confidence": 0.95,
+      "source": { "page": 1, "snippet": "LDL Cholesterol 162 mg/dL" } } ] }</code></pre></div>
+    </div>
+    <div>
+      <h3>POST /v1/summarize</h3>
+      <p>JSON <code>{patient, specialty, facts[{type, data, date}], history}</code>. Returns <code>{"text": "..."}</code>. Factual and short, for a clinician; no advice or diagnosis.</p>
+      <h3>Allowed values</h3>
+      <p>Fact <code>type</code></p>
+      <div class="chips"><code>medication</code><code>diagnosis</code><code>lab_result</code><code>procedure</code><code>allergy</code><code>vital</code><code>admission</code><code>followup</code></div>
+      <p>Document <code>kind</code></p>
+      <div class="chips"><code>prescription</code><code>lab_report</code><code>discharge_summary</code><code>imaging</code><code>other</code></div>
+      <p><code>data</code> always has <code>name</code>; may add <code>dose, frequency, route, value, unit, refRange, flag (high/low/normal), notes</code>.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="tools"><div class="wrap">
+  <h2>Agent tools: the AI service calls the backend</h2>
+  <p>Forward the caregiver's Bearer token on every call, so the backend checks ownership as usual.</p>
+  <div class="tbl"><table class="stack"><thead><tr><th>Tool</th><th>Call</th><th>Use it to</th></tr></thead><tbody id="toolrows"></tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Source of truth: <code>aithon-backend/docs/CAREBRIDGE_API.md</code> on branch <code>feature/carebridge-api</code>. Example values are synthetic; no real patient data.</div></footer>
+
+<script>
+{
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// [method, path, body or query, returns, public?]
+const groups = [
+  ['auth','Auth','Already built. Tokens come back as access_token and refresh_token.',[
+    ['POST','/auth/register','{name, email, password}','{user, access_token, refresh_token}'],
+    ['POST','/auth/login','{email, password}','same as register'],
+    ['POST','/auth/refresh','{refresh_token}','new tokens'],
+    ['GET','/auth/me','','{user}'],
+  ]],
+  ['patients','Patients','The person being cared for. Owned by the caregiver who created it.',[
+    ['POST','/patients','{name*, dob, sex: male/female/other, relation: "father", knownConditions[], allergies[], noKnownAllergies}','201 {patient}'],
+    ['GET','/patients','','{patients[]}'],
+    ['GET','/patients/:id','','{patient}'],
+    ['PATCH','/patients/:id','any field above','{patient}'],
+  ]],
+  ['sessions','Care sessions','One patient, one specialist visit. Creating a session builds the checklist from the specialty template. Cardiology keys: medications, lipid_profile, ecg, echo, blood_pressure, hba1c (only if diabetic), kidney_function, discharge_summaries, allergies.',[
+    ['POST','/sessions','{patientId*, specialty: "cardiology", doctorName, appointmentAt}','201 {session, gaps[]}'],
+    ['GET','/sessions?patientId=','','{sessions[]}'],
+    ['GET','/sessions/:id','','{session, counts:{documents, facts, pendingVerification}}'],
+    ['PATCH','/sessions/:id','{doctorName, appointmentAt, status}','{session}'],
+    ['GET','/sessions/:id/checklist','','{checklist[{key, label, required, status, manual, reason, prompt, documentIds[]}]}'],
+    ['PATCH','/sessions/:id/checklist/:key','{status: pending/found/missing/skipped, reason}','{item, gaps[]}. The caregiver\'s answer is kept until set back to pending'],
+    ['GET','/sessions/:id/gaps','','{gaps[{key, label, required, reason, prompt}], checklist[]}. Re-runs the rules'],
+  ]],
+  ['documents','Documents','Phone scans and PDFs. Upload returns at once with status processing; poll the list every 2 to 3 seconds until nothing is processing. Statuses: processing, extracted, failed.',[
+    ['POST','/sessions/:id/documents','multipart: file* (jpeg, png, webp, heic or pdf, 15 MB max), optional kind, source: scan/pdf/digital, providerName, providerType: hospital/lab/clinic/pharmacy/other, docDate','202 {document}'],
+    ['GET','/sessions/:id/documents','','{documents[{id, kind, source, provider, docDate, file, status, error, factCount}]}'],
+    ['GET','/documents/:id','','{document, facts[]}'],
+    ['GET','/documents/:id/file','','the original file, for the viewer'],
+    ['POST','/documents/:id/reextract','','202. Retries a failed document'],
+    ['DELETE','/documents/:id','','204'],
+  ]],
+  ['facts','Facts and verification','Each extracted detail keeps its source. Fact: {id, documentId, type, data, originalData, date, confidence 0 to 1, source:{page, snippet, by: extraction/caregiver}, verification: pending/confirmed/edited/rejected}.',[
+    ['GET','/sessions/:id/facts?type=&verification=&documentId=','','{facts[]}'],
+    ['PATCH','/facts/:id','{verification: confirmed/rejected/pending} or {editedData: {dose: "1000 mg"}}','{fact, gaps[]}. Sending editedData marks it edited'],
+    ['POST','/sessions/:id/facts/bulk-verify','{ids[]} or {all: true}, verification (default confirmed)','{updated, gaps[]}'],
+    ['POST','/sessions/:id/facts','{type*, data:{name*, ...}, date, note}','201 {fact, gaps[]}. Something the caregiver said; auto-confirmed'],
+    ['POST','/sessions/:id/summary','','{summary:{text, generatedAt}}. Verified facts only; 409 if none'],
+    ['GET','/sessions/:id/history','','see the history shape below'],
+  ]],
+  ['share','Sharing with the clinician','Links are time-limited, revocable and count views. Render url as a QR code. The clinician sees verified facts only.',[
+    ['POST','/sessions/:id/share','{ttlHours} (default 48, max 168)','201 {token, url, expiresAt}'],
+    ['GET','/sessions/:id/share','','{shares[{url, active, views, lastViewedAt}]}'],
+    ['DELETE','/share/:token','','204 (revoke)'],
+    ['GET','/share/:token','','history + disclaimer + share.expiresAt. 410 if expired or revoked',1],
+    ['GET','/share/:token/documents/:docId/file','','the original document',1],
+  ]],
+];
+document.getElementById('tables').innerHTML = groups.map(([id, title, intro, rows]) => `
+<section class="band" id="${id}"><div class="wrap">
+  <h2>${esc(title)}</h2><p>${esc(intro)}</p>
+  <div class="tbl"><table class="stack"><thead><tr><th>Method</th><th>Path</th><th>Body or query</th><th>Returns</th></tr></thead><tbody>
+  ${rows.map(([m, p, b, r, pub]) => `<tr><td><span class="m ${m}">${m}</span></td><td><code>${esc(p)}</code>${pub ? '<span class="pub">public</span>' : ''}</td><td>${b ? `<code>${esc(b)}</code>` : ''}</td><td>${esc(r)}</td></tr>`).join('')}
+  </tbody></table></div>
+</div></section>`).join('');
+
+const tools = [
+  ['get_session','GET /sessions/:id','read the visit, checklist and counts'],
+  ['get_gaps','GET /sessions/:id/gaps','find what is missing and the sentence to say'],
+  ['update_checklist_item','PATCH /sessions/:id/checklist/:key','record "skip it" or "he has none"'],
+  ['list_documents','GET /sessions/:id/documents','say what has been uploaded and its status'],
+  ['list_pending_facts','GET /sessions/:id/facts?verification=pending','read details back for confirmation'],
+  ['verify_fact','PATCH /facts/:id','confirm, reject or correct one detail'],
+  ['verify_all','POST /sessions/:id/facts/bulk-verify {all:true}','confirm everything pending'],
+  ['add_fact','POST /sessions/:id/facts','save something the caregiver says'],
+  ['get_history','GET /sessions/:id/history','answer questions about the history'],
+  ['create_share_link','POST /sessions/:id/share','make the clinician link'],
+];
+document.getElementById('toolrows').innerHTML = tools.map(([t, c, u]) => `<tr><td><code>${esc(t)}</code></td><td><code>${esc(c)}</code></td><td>${esc(u)}</td></tr>`).join('');
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('.copy');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select and copy'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+});
+}
+</script>
+</body>
+</html>
