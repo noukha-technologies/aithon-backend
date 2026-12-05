@@ -82,7 +82,7 @@ footer{color:var(--dusk);font-size:14px}
 <header class="band"><div class="wrap">
   <h1>CareBridge API contract</h1>
   <p class="lead">The backend is the single source of truth. Mobile and the clinician page read and write through it, and it calls the AI service for extraction and summaries. Build against this today: uploads already return realistic mock extraction until the AI service is connected.</p>
-  <div class="meta"><span>Local <b><code>http://localhost:5000</code></b></span><span>Shared <b><code>https://hackathon-api.noukha.in</code></b></span><span>Branch <b><code>feature/carebridge-api</code></b></span><span>Demo login <b><code>demo@carebridge.app</code> / <code>carebridge-demo</code></b> (after <code>npm run seed:demo</code>)</span></div>
+  <div class="meta"><span>Local <b><code>http://localhost:5000</code></b></span><span>Shared <b><code>https://hackathon-api.noukha.in</code></b></span><span>Branch <b><code>feature/carebridge-api</code></b></span><span>Demo login <b><code>9000000001</code> / <code>carebridge-demo</code></b> (after <code>npm run seed:demo</code>)</span></div>
 
   <div class="route" aria-label="How requests flow">
     <div class="left">
@@ -200,8 +200,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;'
 // [method, path, body or query, returns, public?]
 const groups = [
   ['auth','Auth','Already built. Tokens come back as access_token and refresh_token.',[
-    ['POST','/auth/register','{name, email, password}','{user, access_token, refresh_token}'],
-    ['POST','/auth/login','{email, password}','same as register'],
+    ['POST','/auth/register','{name, phone, age, password}','{user, access_token, refresh_token}. phone: 10 digit Indian mobile; age 13 to 120'],
+    ['POST','/auth/login','{phone, password}','same as register'],
     ['POST','/auth/refresh','{refresh_token}','new tokens'],
     ['GET','/auth/me','','{user}'],
   ]],

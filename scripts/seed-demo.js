@@ -2,12 +2,13 @@
 
 // Creates (or resets) the demo caregiver, patient and cardiology session.
 //   npm run seed:demo            -> empty session, ready for the live upload demo
-// Login: demo@carebridge.app / carebridge-demo (override with DEMO_EMAIL / DEMO_PASSWORD)
+// Login: phone 9000000001 / carebridge-demo (override with DEMO_PHONE / DEMO_PASSWORD)
 
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const { connectDB, disconnectDB } = require('../src/config/db');
 const User = require('../src/models/user.model');
+const { normalizePhone } = require('../src/utils/phone');
 const Patient = require('../src/models/patient.model');
 const CareSession = require('../src/models/careSession.model');
 const MedicalDocument = require('../src/models/document.model');
@@ -17,16 +18,20 @@ const storage = require('../src/services/storage');
 const { initialChecklist } = require('../src/services/checklistTemplates');
 const { refreshChecklist } = require('../src/services/gaps');
 
-const EMAIL = process.env.DEMO_EMAIL || 'demo@carebridge.app';
+const PHONE = normalizePhone(process.env.DEMO_PHONE || '9000000001');
 const PASSWORD = process.env.DEMO_PASSWORD || 'carebridge-demo';
 
 async function main() {
   await connectDB();
   if (mongoose.connection.readyState !== 1) throw new Error('MongoDB not connected (check MONGODB_URI)');
 
-  let user = await User.findOne({ email: EMAIL });
+  if (!PHONE) throw new Error('DEMO_PHONE must be a 10 digit Indian mobile number');
+
+  let user = await User.findOne({ phone: PHONE });
   if (!user) {
-    user = await User.create({ name: 'Priya (caregiver)', email: EMAIL, passwordHash: await bcrypt.hash(PASSWORD, 10) });
+    user = await User.create({
+      name: 'Priya (caregiver)', phone: PHONE, age: 34, passwordHash: await bcrypt.hash(PASSWORD, 10),
+    });
   }
 
   // Wipe this user's previous demo data, files included.
@@ -61,7 +66,7 @@ async function main() {
   await refreshChecklist(session._id);
 
   console.log('Demo ready');
-  console.log(`  login     ${EMAIL} / ${PASSWORD}`);
+  console.log(`  login     ${PHONE} / ${PASSWORD}`);
   console.log(`  patient   ${patient._id}`);
   console.log(`  session   ${session._id}`);
 }

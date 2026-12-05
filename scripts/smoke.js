@@ -57,7 +57,7 @@ async function main() {
   step('health', health.status === 200 && health.raw?.database === 'connected', `database ${health.raw?.database}`);
 
   const stamp = Date.now();
-  const reg = await call('POST', '/auth/register', { name: 'Smoke Tester', email: `smoke${stamp}@test.carebridge.dev`, password: 'smoke-test-pass-1' });
+  const reg = await call('POST', '/auth/register', { name: 'Smoke Tester', phone: `9${String(stamp).slice(-9).padStart(9, '0')}`, age: 30, password: 'smoke-test-pass-1' });
   token = reg.data?.access_token;
   step('register', [200, 201].includes(reg.status) && !!token, reg.raw?.message);
 
