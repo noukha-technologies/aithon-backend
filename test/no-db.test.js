@@ -24,7 +24,7 @@ test('auth routes answer 503 when the database is not connected', async () => {
   const res = await fetch(`${base}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'a@b.co', password: 'password123' }),
+    body: JSON.stringify({ phone: '9876543210', password: 'password123' }),
   });
   assert.strictEqual(res.status, 503);
   const body = await res.json();
