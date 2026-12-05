@@ -9,8 +9,11 @@ Ids are strings. Dates are ISO strings.
 ## Auth (existing)
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | /auth/register | `{name, phone, age, password}` | `{user, access_token, refresh_token}`. phone: 10 digit Indian mobile (saved as +91XXXXXXXXXX); age: 13 to 120 |
-| POST | /auth/login | `{phone, password}` | same |
+| POST | /auth/otp/request | `{phone}` | `200`. Step 1 of login and sign up |
+| POST | /auth/register | `{name, phone, age, otp}` | `201 {user, access_token, refresh_token}`. phone: 10 digit Indian mobile (saved as +91XXXXXXXXXX); age: 13 to 120. 409 if the number has an account |
+| POST | /auth/login | `{phone, otp}` | `200`, same shape. 401 wrong OTP, 404 no account (show sign up) |
+
+**OTP is simulated**: always `1234` for every number (no SMS provider). Demo login: phone `1234567890`, OTP `1234` (after `npm run seed:demo`).
 | POST | /auth/refresh | `{refresh_token}` | new tokens |
 | GET | /auth/me | – | `{user}` |
 

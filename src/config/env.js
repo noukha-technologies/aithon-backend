@@ -22,6 +22,10 @@ const config = {
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
 
+  // Login is phone + OTP. There is no SMS provider yet, so every number uses this fixed code
+  // (simulated OTP, for the demo with synthetic data). Set OTP_DEV_CODE to "" to turn OTP login off.
+  otpDevCode: process.env.OTP_DEV_CODE ?? '1234',
+
   // CareBridge AI service (OCR/extraction + summaries). Empty URL = built-in mock answers.
   aiServiceUrl: process.env.AI_SERVICE_URL || '',
   aiServiceKey: process.env.AI_SERVICE_KEY || '',

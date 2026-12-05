@@ -11,7 +11,7 @@ const path = require('path');
 const BASE = (process.argv[2] || 'https://hackathon-api.noukha.in').replace(/\/$/, '');
 const SAMPLES = process.argv[3] || 'samples';
 const PHONE = process.env.CONSOLE_PHONE || '9000000417';
-const PASSWORD = process.env.CONSOLE_PASSWORD || 'carebridge-console-1';
+const OTP = process.env.CONSOLE_OTP || '1234';
 
 let token;
 async function call(method, p, body) {
@@ -27,8 +27,8 @@ async function call(method, p, body) {
 }
 
 async function main() {
-  let r = await call('POST', '/auth/login', { phone: PHONE, password: PASSWORD });
-  if (r.status !== 200) r = await call('POST', '/auth/register', { name: 'Priya (console test)', phone: PHONE, age: 34, password: PASSWORD });
+  let r = await call('POST', '/auth/login', { phone: PHONE, otp: OTP });
+  if (r.status === 404) r = await call('POST', '/auth/register', { name: 'Priya (console test)', phone: PHONE, age: 34, otp: OTP });
   if (!r.data?.access_token) throw new Error(`login failed: ${r.status} ${r.message}`);
   token = r.data.access_token;
 

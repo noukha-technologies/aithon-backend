@@ -1,14 +1,13 @@
 'use strict';
 
-// Creates (or resets) the demo caregiver, patient and cardiology session.
+// Creates (or resets) the demo caregiver, patient (Flow-Review persona) and an empty session.
 //   npm run seed:demo            -> empty session, ready for the live upload demo
-// Login: phone 9000000001 / carebridge-demo (override with DEMO_PHONE / DEMO_PASSWORD)
+// Login: phone 1234567890, OTP 1234 (override the number with DEMO_PHONE). All data is synthetic.
 
-const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const { connectDB, disconnectDB } = require('../src/config/db');
 const User = require('../src/models/user.model');
-const { normalizePhone } = require('../src/utils/phone');
+const { normalizePhone, DEMO_PHONE } = require('../src/utils/phone');
 const Patient = require('../src/models/patient.model');
 const CareSession = require('../src/models/careSession.model');
 const MedicalDocument = require('../src/models/document.model');
@@ -19,20 +18,19 @@ const storage = require('../src/services/storage');
 const { initialChecklist } = require('../src/services/checklistTemplates');
 const { refreshChecklist } = require('../src/services/gaps');
 
-const PHONE = normalizePhone(process.env.DEMO_PHONE || '9000000001');
-const PASSWORD = process.env.DEMO_PASSWORD || 'carebridge-demo';
+const config = require('../src/config/env');
+
+const PHONE = normalizePhone(process.env.DEMO_PHONE || DEMO_PHONE);
 
 async function main() {
   await connectDB();
   if (mongoose.connection.readyState !== 1) throw new Error('MongoDB not connected (check MONGODB_URI)');
 
-  if (!PHONE) throw new Error('DEMO_PHONE must be a 10 digit Indian mobile number');
+  if (!PHONE) throw new Error('DEMO_PHONE must be a 10 digit Indian mobile number (or 1234567890)');
 
   let user = await User.findOne({ phone: PHONE });
   if (!user) {
-    user = await User.create({
-      name: 'Priya (caregiver)', phone: PHONE, age: 34, passwordHash: await bcrypt.hash(PASSWORD, 10),
-    });
+    user = await User.create({ name: 'Priya (caregiver)', phone: PHONE, age: 34 });
   }
 
   // Wipe this user's previous demo data, files included.
@@ -50,11 +48,13 @@ async function main() {
 
   const patient = await Patient.create({
     ownerId: user._id,
-    name: 'Raman Krishnan',
+    name: 'Raghavan S',
     relation: 'father',
     sex: 'male',
-    dob: new Date('1961-04-02'),
-    knownConditions: ['High blood pressure'],
+    dob: new Date('1958-06-15'),
+    bloodGroup: 'O+',
+    knownConditions: ['Stroke (Mar 2025)', 'Hypertension'],
+    allergies: ['Penicillin'],
   });
 
   const appointmentAt = new Date(Date.now() + 3 * 24 * 3600 * 1000);
@@ -69,7 +69,7 @@ async function main() {
   await refreshChecklist(session._id);
 
   console.log('Demo ready');
-  console.log(`  login     ${PHONE} / ${PASSWORD}`);
+  console.log(`  login     ${PHONE} / OTP ${config.otpDevCode || '(OTP login is off)'}`);
   console.log(`  patient   ${patient._id}`);
   console.log(`  session   ${session._id}`);
 }

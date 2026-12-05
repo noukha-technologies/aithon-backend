@@ -44,7 +44,7 @@ async function call(method, path, body, auth) {
 async function register(name) {
   const phone = `7${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
   testPhones.push(`+91${phone}`);
-  const r = await call('POST', '/auth/register', { name, phone, age: 40, password: 'correct-horse-9' });
+  const r = await call('POST', '/auth/register', { name, phone, age: 40, otp: '1234' });
   assert.strictEqual(r.status, 201, JSON.stringify(r.body));
   return { token: r.body.access_token, id: r.body.user.id, phone };
 }

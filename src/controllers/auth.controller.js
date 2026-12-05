@@ -1,17 +1,13 @@
 'use strict';
 
-const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const config = require('../config/env');
 const User = require('../models/user.model');
 const httpError = require('../utils/httpError');
 const { normalizePhone } = require('../utils/phone');
 const { issueTokens, verifyRefreshToken } = require('../utils/tokens');
 
 const { MIN_AGE, MAX_AGE } = User;
-const BCRYPT_ROUNDS = 10;
-
-// Used when the phone number is unknown, so a wrong number and a wrong password
-// take about the same time and attackers cannot tell which numbers exist.
-const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', BCRYPT_ROUNDS);
 
 // Only accept plain strings: blocks objects like {"$gt": ""} (NoSQL injection).
 function readString(body, field) {
@@ -34,29 +30,50 @@ function authResponse(res, status, user) {
   });
 }
 
+// OTP is simulated: no SMS provider yet, so every number uses config.otpDevCode (default 1234).
+function ensureOtpEnabled() {
+  if (!config.otpDevCode) throw httpError(503, 'OTP login is not configured on the server');
+}
+
+function otpMatches(otp) {
+  const a = Buffer.from(String(otp));
+  const b = Buffer.from(config.otpDevCode);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function readOtp(body) {
+  const otp = readString(body, 'otp');
+  if (!/^\d{4,6}$/.test(otp)) throw httpError(400, 'Enter the OTP (4 to 6 digits)');
+  return otp;
+}
+
+// Step 1 of login and sign up. Would send an SMS; for now the code is always the fixed demo OTP.
+async function requestOtp(req, res) {
+  ensureOtpEnabled();
+  const phone = normalizePhone(req.body?.phone);
+  if (!phone) throw httpError(400, 'A valid 10 digit Indian mobile number is required');
+  res.status(200).json({ status: 'ok', message: 'OTP sent', data: { phone, simulated: true } });
+}
+
 async function register(req, res) {
+  ensureOtpEnabled();
   const name = readString(req.body, 'name');
   const phone = normalizePhone(req.body?.phone);
   const age = readAge(req.body);
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
   if (!name || name.length > 100) throw httpError(400, 'Name is required (max 100 characters)');
   if (!phone) throw httpError(400, 'A valid 10 digit Indian mobile number is required');
   if (!(age >= MIN_AGE && age <= MAX_AGE)) {
     throw httpError(400, `Age must be a whole number from ${MIN_AGE} to ${MAX_AGE}`);
   }
-  // bcrypt only uses the first 72 bytes, so cap the length.
-  if (password.length < 8 || password.length > 72) {
-    throw httpError(400, 'Password must be 8 to 72 characters');
-  }
-
-  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const otp = readOtp(req.body);
+  if (!otpMatches(otp)) throw httpError(401, 'Wrong OTP');
 
   let user;
   try {
-    user = await User.create({ name, phone, age, passwordHash });
+    user = await User.create({ name, phone, age });
   } catch (err) {
-    if (err.code === 11000) throw httpError(409, 'An account with this phone number already exists');
+    if (err.code === 11000) throw httpError(409, 'An account with this phone number already exists. Please log in');
     throw err;
   }
 
@@ -64,16 +81,14 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
+  ensureOtpEnabled();
   const phone = normalizePhone(req.body?.phone);
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!phone) throw httpError(400, 'A valid 10 digit Indian mobile number is required');
+  const otp = readOtp(req.body);
+  if (!otpMatches(otp)) throw httpError(401, 'Wrong OTP');
 
-  if (!phone || !password) throw httpError(400, 'A valid phone number and password are required');
-
-  const user = await User.findOne({ phone }).select('+passwordHash');
-  const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
-
-  // Same message for both cases, so it does not reveal which numbers exist.
-  if (!user || !ok) throw httpError(401, 'Invalid phone number or password');
+  const user = await User.findOne({ phone });
+  if (!user) throw httpError(404, 'No account with this phone number. Please sign up first');
 
   authResponse(res, 200, user);
 }
@@ -111,4 +126,4 @@ async function me(req, res) {
   res.status(200).json({ status: 'ok', data: { user: user.toPublic() } });
 }
 
-module.exports = { register, login, refresh, logout, me };
+module.exports = { requestOtp, register, login, refresh, logout, me };
