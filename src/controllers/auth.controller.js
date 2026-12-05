@@ -126,4 +126,23 @@ async function me(req, res) {
   res.status(200).json({ status: 'ok', data: { user: user.toPublic() } });
 }
 
-module.exports = { requestOtp, register, login, refresh, logout, me };
+// The caregiver edits their own name or age. Phone stays fixed (it is the login).
+async function updateMe(req, res) {
+  const update = {};
+  if (req.body?.name !== undefined) {
+    const name = readString(req.body, 'name');
+    if (!name || name.length > 100) throw httpError(400, 'Name is required (max 100 characters)');
+    update.name = name;
+  }
+  if (req.body?.age !== undefined) {
+    const age = readAge(req.body);
+    if (!(age >= MIN_AGE && age <= MAX_AGE)) throw httpError(400, `Age must be a whole number from ${MIN_AGE} to ${MAX_AGE}`);
+    update.age = age;
+  }
+  if (!Object.keys(update).length) throw httpError(400, 'Send name or age to update');
+  const user = await User.findByIdAndUpdate(req.userId, update, { returnDocument: 'after', runValidators: true });
+  if (!user) throw httpError(404, 'User not found');
+  res.status(200).json({ status: 'ok', data: { user: user.toPublic() } });
+}
+
+module.exports = { requestOtp, register, login, refresh, logout, me, updateMe };

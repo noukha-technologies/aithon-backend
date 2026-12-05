@@ -16,6 +16,7 @@ Ids are strings. Dates are ISO strings.
 **OTP is simulated**: always `1234` for every number (no SMS provider). Demo login: phone `1234567890`, OTP `1234` (after `npm run seed:demo`).
 | POST | /auth/refresh | `{refresh_token}` | new tokens |
 | GET | /auth/me | – | `{user}` |
+| PATCH | /auth/me | `{name?, age?}` | `{user}`: caregiver edits own name or age (phone stays) |
 
 ## Patients
 | Method | Path | Body / query | Returns |
