@@ -32,7 +32,8 @@ const config = {
   aiMock: process.env.AI_MOCK === 'true',
 
   // Base of the clinician share page; links look like {shareBaseUrl}/s/{token}.
-  shareBaseUrl: process.env.SHARE_BASE_URL || 'https://hackathon.noukha.in',
+  // Empty = the backend's own address (it serves the page at /s/:token).
+  shareBaseUrl: process.env.SHARE_BASE_URL || '',
 
   // Largest upload accepted (one scan or PDF).
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB) || 15,

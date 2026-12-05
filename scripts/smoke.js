@@ -108,6 +108,10 @@ async function main() {
   const sh = await call('POST', `/sessions/${sid}/share`, { ttlHours: 24 });
   step('share link', sh.status === 201, sh.data?.url);
 
+  const page = await fetch(sh.data.url);
+  const html = await page.text();
+  step('clinician page at the share url', page.status === 200 && html.includes('Patient history'), `${page.status} ${page.headers.get('content-type')}`);
+
   const saved = token;
   token = undefined;
   const pub = await call('GET', `/share/${sh.data.token}`);

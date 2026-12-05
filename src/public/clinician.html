@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Patient history · CareBridge</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14202b;--soft:#52606d;--line:#e3e7ec;--brand:#0b5c6b;--brand-soft:#e6f1f3;--red:#b42318;--red-soft:#fdecea;--amber:#9a5b00;--amber-soft:#fff4e0;--ok:#1d6b3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:var(--brand);color:#fff;padding:20px max(4vw,16px) 22px}
+.wrap{max-width:1080px;margin:0 auto}
+.brand{font-size:13px;opacity:.85;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:8px 0 4px;font-weight:650}
+.who{font-size:15px;opacity:.95}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.badge{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:13px}
+main{padding:18px max(4vw,16px) 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h2 small{font-weight:400;color:var(--soft);font-size:13px}
+.alert{border-color:#f3c7c2;background:var(--red-soft)}
+.warn{border-color:#f1d9a8;background:var(--amber-soft)}
+.summary{white-space:pre-line;font-size:15.5px}
+ul.plain{list-style:none;margin:0;padding:0}
+ul.plain li{padding:7px 0;border-top:1px solid var(--line)}
+ul.plain li:first-child{border-top:0}
+.meta{color:var(--soft);font-size:13px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12.5px;color:var(--soft);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.flag{display:inline-block;font-size:12px;font-weight:600;border-radius:4px;padding:1px 6px;margin-left:6px}
+.flag.high,.flag.low,.flag.abnormal{background:var(--red-soft);color:var(--red)}
+.flag.normal{background:#e7f4ec;color:var(--ok)}
+.flag.conflict{background:var(--amber-soft);color:var(--amber)}
+.tl{border-left:2px solid var(--brand-soft);margin-left:6px;padding-left:16px}
+.tl .day{position:relative;margin-bottom:14px}
+.tl .day::before{content:"";position:absolute;left:-23px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--brand)}
+.tl .date{font-weight:600}
+.type{display:inline-block;font-size:11.5px;color:var(--brand);background:var(--brand-soft);border-radius:4px;padding:0 6px;margin-right:6px}
+a{color:var(--brand)}
+.doc{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-block;border:1px solid var(--brand);color:var(--brand);border-radius:8px;padding:6px 12px;text-decoration:none;font-size:14px;min-height:36px;background:#fff;cursor:pointer}
+.foot{color:var(--soft);font-size:13px;max-width:80ch}
+.state{max-width:560px;margin:12vh auto;text-align:center;padding:0 16px}
+.state h1{color:var(--ink)}
+.muted{color:var(--soft)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){table{font-size:13.5px}th,td{padding:6px 4px}}
+@media print{body{background:#fff}.top{color:#000;background:#fff;border-bottom:2px solid #000}.badge{border:1px solid #999}.noprint{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="app"><div class="state"><p class="muted">Loading patient history…</p></div></div>
+<script>
+{
+const app = document.getElementById('app');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (d) => {
+  if (!d) return '';
+  const x = new Date(d);
+  return Number.isNaN(x.getTime()) ? '' : x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+const age = (dob) => {
+  if (!dob) return null;
+  const b = new Date(dob); const n = new Date();
+  let a = n.getFullYear() - b.getFullYear();
+  if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a -= 1;
+  return a;
+};
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+const KIND = { prescription: 'Prescription', lab_report: 'Lab report', discharge_summary: 'Discharge summary', imaging: 'Imaging / scan', other: 'Record' };
+const TYPE = { medication: 'Medicine', diagnosis: 'Diagnosis', lab_result: 'Lab', procedure: 'Procedure', allergy: 'Allergy', vital: 'Vital', admission: 'Admission', followup: 'Follow-up' };
+
+const token = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+
+function state(title, text) {
+  app.innerHTML = `<div class="state"><h1>${esc(title)}</h1><p class="muted">${esc(text)}</p></div>`;
+}
+
+const src = (p, d) => [p, fmt(d)].filter(Boolean).join(' · ');
+const flag = (f) => (f ? `<span class="flag ${esc(String(f).toLowerCase())}">${esc(cap(f))}</span>` : '');
+const docLink = (id) => `/share/${encodeURIComponent(token)}/documents/${encodeURIComponent(id)}/file`;
+
+function render(d) {
+  const p = d.patient || {};
+  const s = d.session || {};
+  const a = age(p.dob);
+  document.title = `${p.name || 'Patient'} · history for ${cap(s.specialty || 'visit')}`;
+  const ident = [a != null ? `${a} y` : '', cap(p.sex && p.sex !== 'unknown' ? p.sex : ''), p.bloodGroup ? `Blood group ${p.bloodGroup}` : ''].filter(Boolean).join(' · ');
+  const providers = (d.providers || []).map((x) => x.name).filter(Boolean);
+
+  const allergies = d.allergies || [];
+  const conflicts = d.medicationConflicts || [];
+  const gaps = (d.gaps || []).filter((g) => g.required !== false);
+
+  const meds = (d.medications || []).map((m) => `<tr>
+      <td><b>${esc(m.name)}</b>${m.hasConflict ? '<span class="flag conflict">Check dose</span>' : ''}</td>
+      <td>${esc(m.dose || '')}</td><td>${esc(m.frequency || '')}</td>
+      <td class="meta">${esc(src(m.provider, m.lastSeen))}</td></tr>`).join('');
+
+  const labs = (d.labs || []).map((l) => {
+    const t = (l.trend || []).length > 1 ? `<div class="meta">Earlier: ${(l.trend || []).slice(1).map((x) => `${esc(x.value)} (${esc(fmt(x.date))})`).join(', ')}</div>` : '';
+    return `<tr><td><b>${esc(l.name)}</b>${t}</td>
+      <td class="num">${esc(l.latest?.value)} ${esc(l.latest?.unit || '')}${flag(l.latest?.flag && l.latest.flag !== 'normal' ? l.latest.flag : '')}</td>
+      <td class="meta">${esc(l.latest?.refRange || '')}</td>
+      <td class="meta">${esc(src(l.latest?.provider, l.latest?.date))}</td></tr>`;
+  }).join('');
+
+  const list = (items, empty) => (items.length
+    ? `<ul class="plain">${items.map((x) => `<li><b>${esc(x.name)}</b>${x.notes ? ` – ${esc(x.notes)}` : ''}<div class="meta">${esc(src(x.provider, x.date))}</div></li>`).join('')}</ul>`
+    : `<p class="muted">${esc(empty)}</p>`);
+
+  const vitals = (d.vitals || []).slice(0, 6).map((v) => `<li><b>${esc(v.name)}</b> ${esc(v.value)} ${esc(v.unit || '')}<div class="meta">${esc(src(v.provider, v.date))}</div></li>`).join('');
+
+  const timeline = (d.timeline || []).map((day) => `<div class="day">
+      <div class="date">${esc(day.date ? fmt(day.date) : 'Date not on record')}</div>
+      ${day.events.map((e) => `<div><span class="type">${esc(TYPE[e.type] || e.type)}</span>${esc(e.title)}${e.detail ? ` <span class="meta">${esc(e.detail)}</span>` : ''}${e.provider ? ` <span class="meta">· ${esc(e.provider)}</span>` : ''}${e.documentId ? ` · <a href="${docLink(e.documentId)}" target="_blank" rel="noopener">source</a>` : ''}</div>`).join('')}
+    </div>`).join('');
+
+  const docs = (d.documents || []).map((x) => `<li class="doc"><div><b>${esc(KIND[x.kind] || 'Record')}</b> · ${esc(x.provider?.name || 'Unknown provider')}<div class="meta">${esc(fmt(x.docDate) || 'undated')} · ${esc(x.file?.name || '')}</div></div>
+      <a class="btn" href="${docLink(x.id)}" target="_blank" rel="noopener">Open original</a></li>`).join('');
+
+  app.innerHTML = `
+  <header class="top"><div class="wrap">
+    <div class="brand"><span>CareBridge · shared by the patient's caregiver</span><span>Link valid until ${esc(fmt(d.share?.expiresAt))}</span></div>
+    <h1>${esc(p.name || 'Patient')}</h1>
+    <div class="who">${esc(ident)}${p.relation ? ` · ${esc(cap(p.relation))} of the caregiver` : ''}</div>
+    <div class="badges">
+      <span class="badge">For: ${esc(cap(s.specialty || 'consultation'))}${s.doctorName ? ` · ${esc(s.doctorName)}` : ''}</span>
+      ${s.appointmentAt ? `<span class="badge">Visit ${esc(fmt(s.appointmentAt))}</span>` : ''}
+      <span class="badge">${esc(d.counts?.facts ?? 0)} verified details from ${esc(d.counts?.documents ?? 0)} records</span>
+      ${providers.length ? `<span class="badge">${esc(providers.join(' · '))}</span>` : ''}
+    </div>
+  </div></header>
+  <main><div class="wrap">
+    <div class="grid">
+      <div class="card alert"><h2>Allergies</h2>${allergies.length
+        ? `<ul class="plain">${allergies.map((x) => `<li><b>${esc(x.name)}</b>${x.notes ? ` – ${esc(x.notes)}` : ''}<div class="meta">${esc(x.provider || '')}</div></li>`).join('')}</ul>`
+        : `<p>${p.noKnownAllergies ? 'No known allergies (confirmed by caregiver).' : 'None recorded.'}</p>`}</div>
+      <div class="card warn"><h2>Needs attention</h2>
+        ${conflicts.map((c) => `<p><b>${esc(c.name)}</b>: records differ – ${c.variants.map((v) => `${esc([v.dose, v.frequency].filter(Boolean).join(' '))} (${esc(src(v.provider, v.date))})`).join(' vs ')}</p>`).join('')}
+        ${gaps.length ? `<p><b>Not found in the records:</b> ${gaps.map((g) => esc(g.label)).join(', ')}.</p>` : ''}
+        ${!conflicts.length && !gaps.length ? '<p class="muted">Nothing flagged.</p>' : ''}
+      </div>
+    </div>
+
+    ${d.summary?.text ? `<div class="card"><h2>Summary <small>from caregiver-verified records</small></h2><div class="summary">${esc(d.summary.text)}</div></div>` : ''}
+
+    <div class="card"><h2>Current medicines <small>latest record for each</small></h2>${meds
+      ? `<div class="scroll"><table><thead><tr><th>Medicine</th><th>Dose</th><th>How often</th><th>Source</th></tr></thead><tbody>${meds}</tbody></table></div>`
+      : '<p class="muted">No medicines recorded.</p>'}</div>
+
+    <div class="grid">
+      <div class="card"><h2>Diagnoses</h2>${list(d.diagnoses || [], 'None recorded.')}</div>
+      <div class="card"><h2>Hospital stays and procedures</h2>${list([...(d.admissions || []), ...(d.procedures || [])], 'None recorded.')}</div>
+    </div>
+
+    <div class="card"><h2>Lab results <small>latest value, flagged against the lab's range</small></h2>${labs
+      ? `<div class="scroll"><table><thead><tr><th>Test</th><th style="text-align:right">Result</th><th>Range</th><th>Source</th></tr></thead><tbody>${labs}</tbody></table></div>`
+      : '<p class="muted">No lab results recorded.</p>'}</div>
+
+    <div class="grid">
+      <div class="card"><h2>Vitals</h2>${vitals ? `<ul class="plain">${vitals}</ul>` : '<p class="muted">None recorded.</p>'}</div>
+      <div class="card"><h2>Follow-up advised</h2>${list(d.followups || [], 'None recorded.')}</div>
+    </div>
+
+    <div class="card"><h2>Timeline <small>newest first</small></h2>${timeline ? `<div class="tl">${timeline}</div>` : '<p class="muted">No dated events.</p>'}</div>
+
+    <div class="card"><h2>Original records <small>every detail above links to one of these</small></h2>${docs ? `<ul class="plain">${docs}</ul>` : '<p class="muted">No documents.</p>'}</div>
+
+    <p class="foot">${esc(d.disclaimer || '')} Only details the caregiver confirmed are shown.</p>
+    <p class="noprint"><button class="btn" id="print" type="button">Print</button></p>
+  </div></main>`;
+  document.getElementById('print').addEventListener('click', () => window.print());
+}
+
+async function load() {
+  if (!token) return state('Link not valid', 'This page needs the full link the caregiver shared.');
+  try {
+    const res = await fetch(`/share/${encodeURIComponent(token)}`, { cache: 'no-store' });
+    const body = await res.json().catch(() => null);
+    if (res.status === 410) return state('This link has expired', 'The caregiver can share a new link from the CareBridge app.');
+    if (res.status === 404) return state('Link not found', 'Check that the whole link was copied, or ask the caregiver for a new one.');
+    if (!res.ok || !body) return state('Could not load the history', body?.message || `Error ${res.status}. Please try again.`);
+    return render(body.data || body);
+  } catch (err) {
+    return state('Could not load the history', 'Check the internet connection and try again.');
+  }
+}
+load();
+}
+</script>
+</body>
+</html>

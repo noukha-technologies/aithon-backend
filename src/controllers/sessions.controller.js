@@ -234,6 +234,13 @@ async function summary(req, res) {
 
 // ---------- sharing ----------
 
+// Clinician page link. The backend serves the page itself at /s/:token, so by default the link uses
+// the address this request came in on. SHARE_BASE_URL overrides it.
+function shareUrl(req, token) {
+  const base = config.shareBaseUrl || `${req.protocol}://${req.get('host')}`;
+  return `${base.replace(/\/$/, '')}/s/${token}`;
+}
+
 async function createShare(req, res) {
   const session = await getAccessibleSession(req.userId, req.params.id);
   const ttlHours = Math.min(Math.max(Number(req.body?.ttlHours) || 48, 1), 168);
@@ -252,7 +259,7 @@ async function createShare(req, res) {
   });
   res.status(201).json({
     token: link.token,
-    url: `${config.shareBaseUrl.replace(/\/$/, '')}/s/${link.token}`,
+    url: shareUrl(req, link.token),
     apiUrl: `/share/${link.token}`,
     expiresAt: link.expiresAt,
   });
@@ -264,7 +271,7 @@ async function listShares(req, res) {
   res.json({
     shares: links.map((l) => ({
       token: l.token,
-      url: `${config.shareBaseUrl.replace(/\/$/, '')}/s/${l.token}`,
+      url: shareUrl(req, l.token),
       expiresAt: l.expiresAt,
       revokedAt: l.revokedAt,
       active: l.isActive(),
