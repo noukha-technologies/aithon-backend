@@ -10,7 +10,8 @@
     "create-admin": "node scripts/create-admin.js",
     "seed:demo": "node scripts/seed-demo.js",
     "smoke": "node scripts/smoke.js",
-    "samples": "node scripts/make-samples.js samples"
+    "samples": "node scripts/make-samples.js samples",
+    "console-login": "node scripts/console-login.js"
   },
   "repository": {
     "type": "git",
