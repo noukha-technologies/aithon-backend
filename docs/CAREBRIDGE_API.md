@@ -9,8 +9,8 @@ Ids are strings. Dates are ISO strings.
 ## Auth (existing)
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| POST | /auth/register | `{name, email, password}` | `{user, access_token, refresh_token}` |
-| POST | /auth/login | `{email, password}` | same |
+| POST | /auth/register | `{name, phone, age, password}` | `{user, access_token, refresh_token}`. phone: 10 digit Indian mobile (saved as +91XXXXXXXXXX); age: 13 to 120 |
+| POST | /auth/login | `{phone, password}` | same |
 | POST | /auth/refresh | `{refresh_token}` | new tokens |
 | GET | /auth/me | – | `{user}` |
 

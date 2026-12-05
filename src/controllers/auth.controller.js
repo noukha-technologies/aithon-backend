@@ -3,19 +3,28 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/user.model');
 const httpError = require('../utils/httpError');
+const { normalizePhone } = require('../utils/phone');
 const { issueTokens, verifyRefreshToken } = require('../utils/tokens');
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const { MIN_AGE, MAX_AGE } = User;
 const BCRYPT_ROUNDS = 10;
 
-// Used when the email is unknown, so a wrong email and a wrong password take
-// about the same time and attackers cannot tell which emails exist.
+// Used when the phone number is unknown, so a wrong number and a wrong password
+// take about the same time and attackers cannot tell which numbers exist.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', BCRYPT_ROUNDS);
 
 // Only accept plain strings: blocks objects like {"$gt": ""} (NoSQL injection).
 function readString(body, field) {
   const value = body?.[field];
   return typeof value === 'string' ? value.trim() : '';
+}
+
+// Whole number like 25 or "25". Returns NaN for anything else (25.5, "abc", objects).
+function readAge(body) {
+  const value = body?.age;
+  if (typeof value === 'number') return Number.isInteger(value) ? value : NaN;
+  if (typeof value === 'string' && /^\d{1,3}$/.test(value.trim())) return Number(value.trim());
+  return NaN;
 }
 
 function authResponse(res, status, user) {
@@ -27,11 +36,15 @@ function authResponse(res, status, user) {
 
 async function register(req, res) {
   const name = readString(req.body, 'name');
-  const email = readString(req.body, 'email').toLowerCase();
+  const phone = normalizePhone(req.body?.phone);
+  const age = readAge(req.body);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
   if (!name || name.length > 100) throw httpError(400, 'Name is required (max 100 characters)');
-  if (!EMAIL_RE.test(email) || email.length > 254) throw httpError(400, 'A valid email is required');
+  if (!phone) throw httpError(400, 'A valid 10 digit Indian mobile number is required');
+  if (!(age >= MIN_AGE && age <= MAX_AGE)) {
+    throw httpError(400, `Age must be a whole number from ${MIN_AGE} to ${MAX_AGE}`);
+  }
   // bcrypt only uses the first 72 bytes, so cap the length.
   if (password.length < 8 || password.length > 72) {
     throw httpError(400, 'Password must be 8 to 72 characters');
@@ -41,9 +54,9 @@ async function register(req, res) {
 
   let user;
   try {
-    user = await User.create({ name, email, passwordHash });
+    user = await User.create({ name, phone, age, passwordHash });
   } catch (err) {
-    if (err.code === 11000) throw httpError(409, 'An account with this email already exists');
+    if (err.code === 11000) throw httpError(409, 'An account with this phone number already exists');
     throw err;
   }
 
@@ -51,16 +64,16 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-  const email = readString(req.body, 'email').toLowerCase();
+  const phone = normalizePhone(req.body?.phone);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-  if (!email || !password) throw httpError(400, 'Email and password are required');
+  if (!phone || !password) throw httpError(400, 'A valid phone number and password are required');
 
-  const user = await User.findOne({ email }).select('+passwordHash');
+  const user = await User.findOne({ phone }).select('+passwordHash');
   const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
 
-  // Same message for both cases, so it does not reveal which emails exist.
-  if (!user || !ok) throw httpError(401, 'Invalid email or password');
+  // Same message for both cases, so it does not reveal which numbers exist.
+  if (!user || !ok) throw httpError(401, 'Invalid phone number or password');
 
   authResponse(res, 200, user);
 }

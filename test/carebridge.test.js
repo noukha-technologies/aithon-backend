@@ -16,7 +16,8 @@ const { connectDB, disconnectDB } = require('../src/config/db');
 const User = require('../src/models/user.model');
 const ShareLink = require('../src/models/shareLink.model');
 
-const TEST_EMAIL_RE = /@test\.carebridge\.dev$/;
+// Phone numbers this run registers, so only they are cleaned up.
+const testPhones = [];
 
 let server;
 let base;
@@ -40,8 +41,9 @@ async function call(method, path, body, auth = token) {
 }
 
 async function register(tag) {
-  const email = `${tag}${Date.now()}@test.carebridge.dev`;
-  const r = await call('POST', '/auth/register', { name: tag, email, password: 'correct-horse-9' }, null);
+  const phone = `8${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
+  testPhones.push(`+91${phone}`);
+  const r = await call('POST', '/auth/register', { name: tag, phone, age: 40, password: 'correct-horse-9' }, null);
   assert.ok([200, 201].includes(r.status), JSON.stringify(r.body));
   return r.body.access_token;
 }
@@ -75,7 +77,7 @@ describe('carebridge flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' 
   });
 
   after(async () => {
-    await User.deleteMany({ email: TEST_EMAIL_RE });
+    await User.deleteMany({ phone: { $in: testPhones } });
     await new Promise((r) => server.close(r));
     await disconnectDB();
   });

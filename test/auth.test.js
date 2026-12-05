@@ -14,8 +14,14 @@ const app = require('../src/app');
 const { connectDB, disconnectDB } = require('../src/config/db');
 const User = require('../src/models/user.model');
 
-const TEST_EMAIL_RE = /@test\.aithon\.dev$/;
-const email = `user${Date.now()}@test.aithon.dev`;
+// Random test numbers, so runs do not clash. All are cleaned up afterwards.
+function randomPhone() {
+  return `9${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
+}
+const phone = randomPhone(); // 10 digits, as a user would type it
+const storedPhone = `+91${phone}`;
+const sneakyPhone = randomPhone();
+const testPhones = [storedPhone, `+91${sneakyPhone}`];
 const password = 'correct-horse-9';
 
 let server;
@@ -36,15 +42,15 @@ describe('auth flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' }, () 
   before(async () => {
     await connectDB();
     assert.strictEqual(mongoose.connection.readyState, 1, 'could not connect to MongoDB');
-    await User.init(); // make sure the unique email index exists
-    await User.deleteMany({ email: TEST_EMAIL_RE });
+    await User.init(); // make sure the unique phone index exists
+    await User.deleteMany({ phone: { $in: testPhones } });
     server = app.listen(0);
     await new Promise((r) => server.once('listening', r));
     base = `http://127.0.0.1:${server.address().port}`;
   });
 
   after(async () => {
-    await User.deleteMany({ email: TEST_EMAIL_RE });
+    await User.deleteMany({ phone: { $in: testPhones } });
     await new Promise((r) => server.close(r));
     await disconnectDB();
   });
@@ -53,41 +59,58 @@ describe('auth flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' }, () 
 
   test('register creates a user and returns tokens', async () => {
     const { status, body } = await call('POST', '/auth/register', {
-      name: 'Test User', email: email.toUpperCase(), password,
+      name: 'Test User', phone: `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`, age: 25, password,
     });
     assert.strictEqual(status, 201);
-    assert.strictEqual(body.data.user.email, email); // stored lowercase
+    assert.strictEqual(body.data.user.phone, storedPhone); // stored in one fixed form
+    assert.strictEqual(body.data.user.age, 25);
+    assert.strictEqual(body.data.user.email, undefined);
     assert.ok(body.data.access_token);
     assert.ok(body.data.refresh_token);
     assert.strictEqual(body.data.user.passwordHash, undefined);
   });
 
-  test('register rejects a duplicate email', async () => {
-    const { status } = await call('POST', '/auth/register', { name: 'X', email, password });
+  test('register rejects a duplicate phone number, in any format', async () => {
+    const { status } = await call('POST', '/auth/register', { name: 'X', phone: `0${phone}`, age: 30, password });
     assert.strictEqual(status, 409);
   });
 
   test('register validates input', async () => {
-    assert.strictEqual((await call('POST', '/auth/register', { name: 'X', email: 'bad', password })).status, 400);
-    assert.strictEqual((await call('POST', '/auth/register', { name: 'X', email: 'n@test.aithon.dev', password: 'short' })).status, 400);
-    assert.strictEqual((await call('POST', '/auth/register', { email: 'n@test.aithon.dev', password })).status, 400);
+    const ok = { name: 'X', phone: randomPhone(), age: 30, password };
+    const bad = async (changes) => (await call('POST', '/auth/register', { ...ok, ...changes })).status;
+    // phone
+    assert.strictEqual(await bad({ phone: undefined }), 400);
+    assert.strictEqual(await bad({ phone: '12345' }), 400);
+    assert.strictEqual(await bad({ phone: '5876543210' }), 400); // Indian mobiles start with 6-9
+    assert.strictEqual(await bad({ phone: '+14155552671' }), 400);
+    assert.strictEqual(await bad({ phone: { $gt: '' } }), 400);
+    // age
+    assert.strictEqual(await bad({ age: undefined }), 400);
+    assert.strictEqual(await bad({ age: 12 }), 400);
+    assert.strictEqual(await bad({ age: 121 }), 400);
+    assert.strictEqual(await bad({ age: 25.5 }), 400);
+    assert.strictEqual(await bad({ age: 'abc' }), 400);
+    // name and password
+    assert.strictEqual(await bad({ name: undefined }), 400);
+    assert.strictEqual(await bad({ password: 'short' }), 400);
   });
 
-  test('login rejects a wrong password and unknown email with the same message', async () => {
-    const wrongPw = await call('POST', '/auth/login', { email, password: 'wrong-password' });
-    const noUser = await call('POST', '/auth/login', { email: 'nobody@test.aithon.dev', password });
+  test('login rejects a wrong password and unknown phone with the same message', async () => {
+    const wrongPw = await call('POST', '/auth/login', { phone, password: 'wrong-password' });
+    const noUser = await call('POST', '/auth/login', { phone: randomPhone(), password });
     assert.strictEqual(wrongPw.status, 401);
     assert.strictEqual(noUser.status, 401);
     assert.strictEqual(wrongPw.body.message, noUser.body.message);
   });
 
   test('login ignores NoSQL injection objects', async () => {
-    const { status } = await call('POST', '/auth/login', { email: { $gt: '' }, password: { $gt: '' } });
+    const { status } = await call('POST', '/auth/login', { phone: { $gt: '' }, password: { $gt: '' } });
     assert.strictEqual(status, 400);
   });
 
-  test('login returns tokens', async () => {
-    const { status, body } = await call('POST', '/auth/login', { email, password });
+  test('login returns tokens, with the phone in any format', async () => {
+    assert.strictEqual((await call('POST', '/auth/login', { phone: storedPhone, password })).status, 200);
+    const { status, body } = await call('POST', '/auth/login', { phone, password });
     assert.strictEqual(status, 200);
     tokens = body.data;
   });
@@ -99,7 +122,7 @@ describe('auth flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' }, () 
     assert.strictEqual((await call('GET', '/auth/me', undefined, tokens.refresh_token)).status, 401);
     const ok = await call('GET', '/auth/me', undefined, tokens.access_token);
     assert.strictEqual(ok.status, 200);
-    assert.strictEqual(ok.body.data.user.email, email);
+    assert.strictEqual(ok.body.data.user.phone, storedPhone);
   });
 
   test('refresh returns a new token pair', async () => {
@@ -112,7 +135,7 @@ describe('auth flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' }, () 
 
   test('register ignores a role sent by the client', async () => {
     const { status, body } = await call('POST', '/auth/register', {
-      name: 'Sneaky', email: `sneaky${Date.now()}@test.aithon.dev`, password, role: 'admin',
+      name: 'Sneaky', phone: sneakyPhone, age: 20, password, role: 'admin',
     });
     assert.strictEqual(status, 201);
     assert.strictEqual(body.data.user.role, 'user');
@@ -122,15 +145,15 @@ describe('auth flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' }, () 
     assert.strictEqual((await call('GET', '/admin/users')).status, 401);
     assert.strictEqual((await call('GET', '/admin/users', undefined, tokens.access_token)).status, 403);
 
-    await User.updateOne({ email }, { role: 'admin' });
+    await User.updateOne({ phone: storedPhone }, { role: 'admin' });
     const ok = await call('GET', '/admin/users', undefined, tokens.access_token);
     assert.strictEqual(ok.status, 200);
     assert.ok(ok.body.data.total >= 1);
-    assert.ok(ok.body.data.users.some((u) => u.email === email));
+    assert.ok(ok.body.data.users.some((u) => u.phone === storedPhone));
     assert.ok(ok.body.data.users.every((u) => u.passwordHash === undefined));
 
     // Role is checked in the database, so removing it works at once.
-    await User.updateOne({ email }, { role: 'user' });
+    await User.updateOne({ phone: storedPhone }, { role: 'user' });
     assert.strictEqual((await call('GET', '/admin/users', undefined, tokens.access_token)).status, 403);
   });
 

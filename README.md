@@ -55,7 +55,7 @@ The server starts on http://localhost:5000
 | --- | --- |
 | npm start | Runs the server once (used by Render) |
 | npm run dev | Runs with Node's built-in --watch, restarts on file save |
-| npm run create-admin -- --email you@example.com --name "Your Name" | Creates an admin (asks for the password), or makes an existing user an admin |
+| npm run create-admin -- --phone 9876543210 --name "Your Name" --age 30 | Creates an admin (asks for the password), or makes an existing user an admin |
 | npm test | Runs the tests. The login flow tests use a separate aithon_test database and are skipped when MONGODB_URI is not set |
 
 ## Environment variables
@@ -122,7 +122,7 @@ Successful register and login return:
 {
   "status": "ok",
   "data": {
-    "user": { "id": "...", "name": "Asha", "email": "asha@example.com", "role": "user", "createdAt": "..." },
+    "user": { "id": "...", "name": "Asha", "phone": "+919876543210", "age": 25, "role": "user", "createdAt": "..." },
     "access_token": "...",
     "refresh_token": "..."
   }
@@ -131,11 +131,28 @@ Successful register and login return:
 
 | Method and path | Body | Notes |
 | --- | --- | --- |
-| POST /auth/register | name, email, password | 201. Password 8 to 72 characters. 409 if the email exists |
-| POST /auth/login | email, password | 200. 401 "Invalid email or password" |
+| POST /auth/register | name, phone, age, password | 201. 409 if the phone number already has an account |
+| POST /auth/login | phone, password | 200. 401 "Invalid phone number or password" |
 | POST /auth/refresh | refresh_token | 200 with a new access_token and refresh_token |
 | POST /auth/logout | (none) | Needs the access token. Cancels all refresh tokens of the user |
 | GET /auth/me | (none) | Needs the access token. Returns the user |
+
+Sign up rules:
+
+- phone: Indian mobile number, 10 digits starting with 6, 7, 8 or 9. These all mean the same number: 9876543210, +919876543210, 919876543210, 09876543210, "+91 98765 43210". It is always saved and returned as +919876543210, and login accepts any of these forms.
+- age: whole number from 13 to 120 (25 or "25").
+- name: 1 to 100 characters.
+- password: 8 to 72 characters.
+
+Example:
+
+```json
+POST /auth/register
+{ "name": "Asha", "phone": "9876543210", "age": 25, "password": "my-secret-pass" }
+
+POST /auth/login
+{ "phone": "9876543210", "password": "my-secret-pass" }
+```
 
 Send the access token as a header: Authorization: Bearer ACCESS_TOKEN.
 When it expires (15 minutes) the API answers 401; call /auth/refresh to get a new pair.

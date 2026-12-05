@@ -2,7 +2,7 @@
 
 // Creates an admin user, or makes an existing user an admin.
 //
-//   npm run create-admin -- --email you@example.com --name "Your Name"
+//   npm run create-admin -- --phone 9876543210 --name "Your Name" --age 30
 //
 // The password is asked for on the terminal (hidden), so it never ends up in
 // shell history. For automation you can set ADMIN_PASSWORD instead.
@@ -13,6 +13,7 @@ const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const config = require('../src/config/env');
 const User = require('../src/models/user.model');
+const { normalizePhone } = require('../src/utils/phone');
 
 function readArg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -35,10 +36,11 @@ function askHidden(question) {
 }
 
 async function main() {
-  const email = (readArg('email') || '').trim().toLowerCase();
+  const phone = normalizePhone(readArg('phone') || '');
   const name = (readArg('name') || '').trim();
+  const age = Number(readArg('age'));
 
-  if (!email) throw new Error('Usage: npm run create-admin -- --email you@example.com [--name "Your Name"]');
+  if (!phone) throw new Error('Usage: npm run create-admin -- --phone 9876543210 [--name "Your Name" --age 30]');
   if (!config.mongodbUri) throw new Error('MONGODB_URI is not set');
 
   await mongoose.connect(config.mongodbUri, {
@@ -46,26 +48,30 @@ async function main() {
     serverSelectionTimeoutMS: 10000,
   });
 
-  const existing = await User.findOne({ email });
+  const existing = await User.findOne({ phone });
   if (existing) {
     existing.role = 'admin';
     await existing.save();
-    console.log(`Done: ${email} is now an admin (password unchanged).`);
+    console.log(`Done: ${phone} is now an admin (password unchanged).`);
     return;
   }
 
-  if (!name) throw new Error('No user with this email yet. Add --name "Your Name" to create one.');
+  if (!name) throw new Error('No user with this phone number yet. Add --name "Your Name" and --age to create one.');
+  if (!Number.isInteger(age) || age < User.MIN_AGE || age > User.MAX_AGE) {
+    throw new Error(`--age must be a whole number from ${User.MIN_AGE} to ${User.MAX_AGE}`);
+  }
 
   const password = process.env.ADMIN_PASSWORD || (await askHidden('Password for the new admin (8-72 characters): '));
   if (password.length < 8 || password.length > 72) throw new Error('Password must be 8 to 72 characters');
 
   await User.create({
     name,
-    email,
+    phone,
+    age,
     passwordHash: await bcrypt.hash(password, 10),
     role: 'admin',
   });
-  console.log(`Done: created admin ${email} in database "${config.mongodbDbName}".`);
+  console.log(`Done: created admin ${phone} in database "${config.mongodbDbName}".`);
 }
 
 main()
