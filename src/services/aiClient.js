@@ -72,6 +72,8 @@ function mockExtract({ filename, kind, providerName, providerType }) {
     prescription: {
       provider: { name: providerName || 'City General Hospital', type: providerType || 'hospital' },
       docDate: '2026-09-14',
+      category: 'heart',
+      doctor: { name: 'Dr. R. Kumar' },
       facts: [
         { type: 'diagnosis', data: { name: 'Hypertension' }, confidence: 0.93, source: { page: 1, snippet: 'Dx: HTN' } },
         { type: 'diagnosis', data: { name: 'Type 2 diabetes mellitus' }, confidence: 0.9, source: { page: 1, snippet: 'T2DM on OHA' } },
@@ -83,6 +85,7 @@ function mockExtract({ filename, kind, providerName, providerType }) {
     lab_report: {
       provider: { name: providerName || 'Precision Diagnostics Lab', type: providerType || 'lab' },
       docDate: '2026-10-02',
+      category: 'blood_tests',
       facts: [
         { type: 'lab_result', data: { name: 'LDL cholesterol', value: '162', unit: 'mg/dL', refRange: '<100', flag: 'high' }, confidence: 0.95, source: { page: 1, snippet: 'LDL Cholesterol 162 mg/dL' } },
         { type: 'lab_result', data: { name: 'HDL cholesterol', value: '38', unit: 'mg/dL', refRange: '>40', flag: 'low' }, confidence: 0.94, source: { page: 1, snippet: 'HDL 38' } },
@@ -93,6 +96,8 @@ function mockExtract({ filename, kind, providerName, providerType }) {
     discharge_summary: {
       provider: { name: providerName || 'Lakeview Heart & Multispeciality Hospital', type: providerType || 'hospital' },
       docDate: '2026-03-21',
+      category: 'heart',
+      doctor: { name: 'Dr. S. Meena' },
       facts: [
         { type: 'admission', data: { name: 'Admitted for chest pain, unstable angina', notes: '18-21 Mar 2026' }, date: '2026-03-18', confidence: 0.9, source: { page: 1, snippet: 'Admitted with c/o chest pain' } },
         { type: 'procedure', data: { name: 'ECG', notes: 'ST depression V4-V6' }, date: '2026-03-18', confidence: 0.87, source: { page: 1, snippet: 'ECG: ST depression' } },
@@ -105,6 +110,7 @@ function mockExtract({ filename, kind, providerName, providerType }) {
     imaging: {
       provider: { name: providerName || 'Lakeview Heart & Multispeciality Hospital', type: providerType || 'hospital' },
       docDate: '2026-03-19',
+      category: 'heart',
       facts: [
         { type: 'procedure', data: { name: '2D Echocardiogram', value: 'LVEF 50%', notes: 'mild LV hypertrophy' }, confidence: 0.88, source: { page: 1, snippet: '2D Echo: LVEF 50%' } },
       ],

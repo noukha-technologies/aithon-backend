@@ -14,6 +14,20 @@ function toDate(value) {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
+// AI service category codes -> the body-area names the app shows (Flow-Review F1-3).
+const CATEGORY_LABELS = {
+  heart: 'Heart',
+  brain_nerves: 'Brain & Nerves',
+  lungs: 'Lungs',
+  bones_joints: 'Bones & Joints',
+  kidney: 'Kidney',
+  diabetes: 'Diabetes',
+  blood_tests: 'Blood tests',
+  general: 'General',
+};
+
+const categoryLabel = (code) => CATEGORY_LABELS[String(code || '').toLowerCase()] || null;
+
 function clamp01(n) {
   const x = Number(n);
   return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : undefined;
@@ -48,6 +62,10 @@ async function runExtraction(documentId) {
       };
     }
     if (!doc.docDate && toDate(result.docDate)) doc.docDate = toDate(result.docDate);
+    // Filing hints for the folders. Only when the caregiver chose "Auto" (sent no category / doctor).
+    if (!doc.category && categoryLabel(result.category)) doc.category = categoryLabel(result.category);
+    const doctor = typeof result.doctor === 'string' ? result.doctor : result.doctor?.name;
+    if (!doc.doctorName && doctor) doc.doctorName = String(doctor).trim().slice(0, 100);
 
     const facts = (Array.isArray(result.facts) ? result.facts : [])
       .filter((f) => f && FACT_TYPES.includes(f.type))
@@ -92,4 +110,4 @@ function queueExtraction(documentId) {
   });
 }
 
-module.exports = { runExtraction, queueExtraction };
+module.exports = { runExtraction, queueExtraction, categoryLabel };

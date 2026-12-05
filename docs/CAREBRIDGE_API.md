@@ -75,6 +75,7 @@ Gap: `{key, label, required, reason, prompt}`.
 Document: `{id, kind: prescription/lab_report/discharge_summary/imaging/bill/other, source, provider:{name,type}, docDate, recordId, page, category, doctorName, note, addedBy:{id, name}, file:{name,mime,size}, status: uploaded/processing/extracted/failed, error, factCount}`
 
 **One record = several files.** Upload each photo/PDF of one record with the same `recordId` (made by the app, e.g. `rec-1733400000000`) and `page` 0, 1, 2… Group by `recordId` to show it as one record. The folder is `provider.name` › `doctorName`.
+**Auto category**: leave out `category` (and/or `doctorName`) and the AI fills them in when it reads the file: category is one of `Heart, Brain & Nerves, Lungs, Bones & Joints, Kidney, Diabetes, Blood tests, General`. Poll the document list until `status` is `extracted`. A value the caregiver sent is never overwritten.
 **Bills**: send `kind: bill`. Bills are filed but never sent for extraction (no made-up medical facts).
 
 ## Facts (extracted details) and verification
