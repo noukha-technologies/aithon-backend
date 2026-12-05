@@ -234,10 +234,12 @@ async function summary(req, res) {
 
 // ---------- sharing ----------
 
-// Clinician page link. The backend serves the page itself at /s/:token, so by default the link uses
-// the address this request came in on. SHARE_BASE_URL overrides it.
+// Clinician page link. The backend serves the page itself at /s/:token, so the link uses the
+// address this request came in on. SHARE_BASE_URL is ignored while it still points at the admin
+// panel (old setting), which has no clinician page.
 function shareUrl(req, token) {
-  const base = config.shareBaseUrl || `${req.protocol}://${req.get('host')}`;
+  const configured = config.shareBaseUrl && !/hackathon\.noukha\.in\/?$/.test(config.shareBaseUrl) ? config.shareBaseUrl : '';
+  const base = configured || `${req.protocol}://${req.get('host')}`;
   return `${base.replace(/\/$/, '')}/s/${token}`;
 }
 
