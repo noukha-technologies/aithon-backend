@@ -87,9 +87,17 @@ async function refreshChecklist(sessionId, { now = Date.now() } = {}) {
         reason = patient.noKnownAllergies ? 'Caregiver confirmed no known allergies.' : 'Recorded on the patient profile.';
       } else {
         const stale = facts.some((f) => rule.match && rule.match(f, factText(f)));
+        // A doctor asked for it ("eye check-up: book appointment") but no result was uploaded.
+        const advice = rule.advised && facts
+          .filter((f) => rule.advised(f, factText(f)))
+          .sort((a, b) => new Date(factDate(b) || 0) - new Date(factDate(a) || 0))[0];
+        const by = advice && docById.get(String(advice.documentId))?.provider?.name;
+        const on = advice && factDate(advice) ? new Date(factDate(advice)).toISOString().slice(0, 10) : null;
         reason = stale && rule.maxAgeDays
           ? `Only older than ${rule.maxAgeDays} days was found.`
-          : 'Not found in any uploaded record.';
+          : advice
+            ? `Advised${by ? ` by ${by}` : ''}${on ? ` on ${on}` : ''}, but no report was found.`
+            : 'Not found in any uploaded record.';
       }
     }
 

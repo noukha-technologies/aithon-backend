@@ -49,10 +49,10 @@ The owner adds helpers (e.g. the patient's wife who is with him). **Helpers can 
 ## Care sessions (one patient, one specialist visit)
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
-| POST | /sessions | `{patientId*, specialty: "cardiology", doctorName, appointmentAt}` | `201 {session, gaps[]}`. The checklist is created from the specialty template |
+| POST | /sessions | `{patientId*, specialty: "cardiology" | "diabetes" | "general", doctorName, appointmentAt}` | `201 {session, gaps[]}`. The checklist is created from the specialty template |
 | GET | /sessions?patientId= | – | `{sessions[]}` |
 | GET | /sessions/:id | – | `{session, counts:{documents, facts, pendingVerification}}` |
-| PATCH | /sessions/:id | `{doctorName, appointmentAt, status}` | `{session}` |
+| PATCH | /sessions/:id | `{doctorName, appointmentAt, status, specialty}` | `{session}`. A new specialty rebuilds the checklist (caregiver answers kept) |
 | GET | /sessions/:id/checklist | – | `{checklist[]}` |
 | PATCH | /sessions/:id/checklist/:key | `{status: pending/found/missing/skipped, reason}` | `{item, gaps[]}`. The caregiver's answer, e.g. "skip echo". It is kept until set back to pending |
 | GET | /sessions/:id/gaps | – | `{gaps[], checklist[]}`. Re-runs the rules |

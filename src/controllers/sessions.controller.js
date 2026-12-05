@@ -65,7 +65,19 @@ async function update(req, res) {
   for (const k of ['doctorName', 'appointmentAt', 'status']) {
     if (req.body?.[k] !== undefined) session[k] = req.body[k];
   }
+  // A new specialty means a new checklist; the caregiver's manual answers for keys that stay are kept.
+  const specialty = typeof req.body?.specialty === 'string' ? req.body.specialty.trim().toLowerCase() : '';
+  const specialtyChanged = specialty && specialty !== session.specialty;
+  if (specialtyChanged) {
+    const manual = new Map(session.checklist.filter((c) => c.manual).map((c) => [c.key, c.toObject ? c.toObject() : c]));
+    session.specialty = specialty;
+    session.checklist = initialChecklist(specialty).map((c) => manual.get(c.key) || c);
+  }
   await session.save();
+  if (specialtyChanged) {
+    const refreshed = await refreshChecklist(session._id);
+    return res.json({ session: refreshed.session.toPublic() });
+  }
   res.json({ session: session.toPublic() });
 }
 

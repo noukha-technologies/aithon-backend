@@ -18,7 +18,7 @@ const CARDIOLOGY = [
     match: (f) => f.type === 'medication',
     docKinds: ['prescription'],
     maxAgeDays: 365,
-    prompt: 'I could not find a recent prescription. Can you scan his latest prescription or the medicine strips he takes now?',
+    prompt: 'I could not find a recent prescription. Can you scan the latest prescription or the medicine strips taken now?',
   },
   {
     key: 'lipid_profile',
@@ -31,7 +31,7 @@ const CARDIOLOGY = [
     key: 'ecg',
     label: 'ECG report',
     match: (f, text) => re('\\becg\\b|\\bekg\\b|electrocardiogra').test(text),
-    prompt: 'I did not find an ECG. Has he had an ECG at either hospital? If so, please scan it.',
+    prompt: 'I did not find an ECG. Was an ECG done at either hospital? If so, please scan it.',
   },
   {
     key: 'echo',
@@ -45,7 +45,7 @@ const CARDIOLOGY = [
     label: 'Recent blood pressure readings',
     match: (f, text) => f.type === 'vital' && re('bp|blood pressure|systolic|\\d{2,3}\\s*/\\s*\\d{2,3}').test(text),
     maxAgeDays: 180,
-    prompt: 'I have no recent blood pressure readings. You can tell me his last few readings and I will add them.',
+    prompt: 'I have no recent blood pressure readings. You can tell me the last few readings and I will add them.',
   },
   {
     key: 'hba1c',
@@ -53,7 +53,7 @@ const CARDIOLOGY = [
     match: (f, text) => f.type === 'lab_result' && re('hba1c|glycated|a1c').test(text),
     maxAgeDays: 180,
     requiredIf: (ctx) => ctx.isDiabetic,
-    prompt: 'His records mention diabetes but there is no recent HbA1c test. Do you have one?',
+    prompt: 'The records mention diabetes but there is no recent HbA1c test. Do you have one?',
   },
   {
     key: 'kidney_function',
@@ -69,14 +69,14 @@ const CARDIOLOGY = [
     // Special rule handled in gaps.js: every admission needs a discharge summary document.
     docKinds: ['discharge_summary'],
     special: 'discharge',
-    prompt: 'His records mention a hospital admission but I do not have the discharge summary. Can you find and scan it?',
+    prompt: 'The records mention a hospital admission but I do not have the discharge summary. Can you find and scan it?',
   },
   {
     key: 'allergies',
     label: 'Known allergies',
     match: (f) => f.type === 'allergy',
     special: 'allergies',
-    prompt: 'Does your father have any allergies to medicines or food? Just tell me, or say none.',
+    prompt: 'Are there any allergies to medicines or food? Just tell me, or say none.',
   },
 ];
 
@@ -94,10 +94,75 @@ const GENERAL = [
   },
 ];
 
-const TEMPLATES = { cardiology: CARDIOLOGY, general: GENERAL };
+// Advice or a plan ("book appointment", "advised", "refer") is not a result.
+const ADVICE = /\b(book|advise|advised|advice|refer|referred|plan|planned|due|schedule|to do|recommend)/i;
+const isResult = (f, text) => f.type !== 'followup' && !ADVICE.test(text);
+
+const DIABETES = [
+  CARDIOLOGY.find((i) => i.key === 'medications'),
+  {
+    key: 'hba1c',
+    label: 'HbA1c (last 3 months)',
+    match: (f, text) => f.type === 'lab_result' && re('hba1c|glycated|a1c').test(text),
+    maxAgeDays: 100,
+    prompt: 'There is no HbA1c test from the last three months. Do you have a recent one from the lab?',
+  },
+  {
+    key: 'glucose',
+    label: 'Fasting / post-meal blood glucose (last 3 months)',
+    match: (f, text) => /glucose|sugar|\bfbs\b|\bppbs\b/i.test(text) && ['lab_result', 'vital'].includes(f.type),
+    maxAgeDays: 100,
+    prompt: 'There is no recent blood sugar reading. Do you have a lab report or home glucometer readings?',
+  },
+  {
+    key: 'kidney_function',
+    label: 'Kidney function (creatinine / eGFR, last 12 months)',
+    match: (f, text) => f.type === 'lab_result' && re('creatinine|egfr').test(text) && !re('albumin|acr').test(text),
+    maxAgeDays: 365,
+    prompt: 'There is no kidney function test from the last year. Do you have a creatinine or eGFR report?',
+  },
+  {
+    key: 'urine_acr',
+    label: 'Urine albumin (ACR, last 12 months)',
+    match: (f, text) => f.type === 'lab_result' && /albumin|\bacr\b|microalbumin/i.test(text),
+    maxAgeDays: 365,
+    prompt: 'There is no urine albumin test from the last year. Do you have a urine ACR report?',
+  },
+  {
+    key: 'lipid_profile',
+    label: 'Lipid profile (last 12 months)',
+    match: (f, text) => f.type === 'lab_result' && re('cholesterol|ldl|hdl|triglycer|lipid').test(text),
+    maxAgeDays: 365,
+    prompt: 'There is no cholesterol test from the last year. Do you have a lipid profile report?',
+  },
+  {
+    key: 'eye_exam',
+    label: 'Eye (retina) examination',
+    match: (f, text) => re('retin|fundus|ophthalm|eye').test(text) && isResult(f, text),
+    advised: (f, text) => re('retin|fundus|ophthalm|eye').test(text),
+    maxAgeDays: 400,
+    prompt: 'I could not find an eye examination report. Has an eye doctor checked the retina? If so, please scan the report.',
+  },
+  {
+    key: 'foot_exam',
+    label: 'Foot examination',
+    match: (f, text) => re('foot|feet|monofilament|neuropath|pedal pulse').test(text) && isResult(f, text),
+    advised: (f, text) => re('foot|feet|monofilament|neuropath').test(text),
+    maxAgeDays: 400,
+    required: false,
+    prompt: 'I did not find a foot examination. Has a doctor checked the feet for feeling and circulation?',
+  },
+  CARDIOLOGY.find((i) => i.key === 'blood_pressure'),
+  CARDIOLOGY.find((i) => i.key === 'discharge_summaries'),
+  CARDIOLOGY.find((i) => i.key === 'allergies'),
+];
+
+const TEMPLATES = { cardiology: CARDIOLOGY, diabetes: DIABETES, general: GENERAL };
+const ALIASES = { diabetology: 'diabetes', diabetic: 'diabetes', endocrinology: 'diabetes' };
 
 function getTemplate(specialty) {
-  return TEMPLATES[(specialty || '').toLowerCase()] || GENERAL;
+  const key = (specialty || '').toLowerCase();
+  return TEMPLATES[ALIASES[key] || key] || GENERAL;
 }
 
 // Initial checklist stored on a new session.
