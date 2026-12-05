@@ -200,6 +200,15 @@ describe('carebridge flow', { skip: !config.mongodbUri && 'MONGODB_URI not set' 
     assert.strictEqual((await call('GET', `/share/${s.body.token}`, undefined, null)).status, 410);
   });
 
+  test('accepts mobile-style mime types by extension', async () => {
+    for (const [type, name] of [['image/jpg', 'scan.jpg'], ['application/octet-stream', 'report.pdf']]) {
+      const form = new FormData();
+      form.append('file', new Blob([Buffer.from('x')], { type }), name);
+      const r = await call('POST', `/sessions/${sessionId}/documents`, form);
+      assert.strictEqual(r.status, 202, `${type} ${name}: ${JSON.stringify(r.body)}`);
+    }
+  });
+
   test('rejects unsupported file types', async () => {
     const form = new FormData();
     form.append('file', new Blob(['hello'], { type: 'text/plain' }), 'note.txt');
