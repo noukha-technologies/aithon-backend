@@ -16,5 +16,6 @@ router.post('/login', auth.login);
 router.post('/refresh', auth.refresh);
 router.post('/logout', requireAuth, auth.logout);
 router.get('/me', requireAuth, auth.me);
+router.patch('/me', requireAuth, auth.updateMe);
 
 module.exports = router;
