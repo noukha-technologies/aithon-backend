@@ -9,7 +9,8 @@
     "test": "node --test test/*.test.js",
     "create-admin": "node scripts/create-admin.js",
     "seed:demo": "node scripts/seed-demo.js",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "samples": "node scripts/make-samples.js samples"
   },
   "repository": {
     "type": "git",
