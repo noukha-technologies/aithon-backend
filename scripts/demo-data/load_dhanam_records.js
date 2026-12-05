@@ -1,15 +1,15 @@
 'use strict';
 
-// Loads the synthetic Lakshmi Devi records into the demo account through the app's own API
+// Loads the synthetic Dhanam records into the demo account through the app's own API
 // (sign up / log in, patient, care visit, record uploads -> GridFS + AI extraction).
-//   node scripts/demo-data/load_lakshmi_records.js [apiUrl]
+//   node scripts/demo-data/load_dhanam_records.js [apiUrl]
 // Refuses to run if the account already has a patient, so it never duplicates or changes data.
 
 const fs = require('fs');
 const path = require('path');
 
 const BASE = (process.argv[2] || 'https://hackathon-api.noukha.in').replace(/\/$/, '');
-const DIR = path.join(__dirname, '..', '..', 'samples', 'lakshmi-devi');
+const DIR = path.join(__dirname, '..', '..', 'samples', 'dhanam');
 const PHONE = process.env.DEMO_PHONE || '8508508508';
 const OTP = process.env.DEMO_OTP || '1234';
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg' };
@@ -35,8 +35,8 @@ async function main() {
     console.log(`logged in as existing user ${PHONE}`);
   } catch (err) {
     if (!/404/.test(err.message)) throw err;
-    auth = await call('POST', '/auth/register', { name: 'Arun Kumar', phone: PHONE, age: 29, otp: OTP });
-    console.log(`created caregiver account ${PHONE} (Arun Kumar, son)`);
+    auth = await call('POST', '/auth/register', { name: 'Sujan', phone: PHONE, age: 29, otp: OTP });
+    console.log(`created caregiver account ${PHONE} (Sujan, son)`);
   }
   token = auth.access_token;
 
@@ -46,14 +46,14 @@ async function main() {
   }
 
   const { patient } = await call('POST', '/patients', {
-    name: 'Lakshmi Devi', relation: 'mother', sex: 'female', dob: '1972-08-10',
+    name: 'Dhanam', relation: 'mother', sex: 'female', dob: '1972-08-10',
     knownConditions: ['Type 2 Diabetes Mellitus'],
   });
   const { session } = await call('POST', '/sessions', {
     patientId: patient.id, specialty: 'general', doctorName: 'New diabetologist (first visit)',
     appointmentAt: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
   });
-  console.log(`patient ${patient.id} (Lakshmi Devi, mother)  visit ${session.id}`);
+  console.log(`patient ${patient.id} (Dhanam, mother)  visit ${session.id}`);
 
   const manifest = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));
   for (const r of manifest) {

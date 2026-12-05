@@ -1,9 +1,9 @@
-"""Synthetic medical records for the CareBridge demo: Lakshmi Devi (Type 2 diabetes), Dec 2023 - Dec 2026.
+"""Synthetic medical records for the CareBridge demo: Dhanam (Type 2 diabetes), Dec 2023 - Dec 2026.
 
 Everything here is invented: patient, providers, doctors, IDs and values. Every page says DEMO / SYNTHETIC.
-Writes one image per record (scanned-paper JPGs and digital PNGs) into ../../samples/lakshmi-devi/.
+Writes one image per record (scanned-paper JPGs and digital PNGs) into ../../samples/dhanam/.
 
-    uv run --with pillow python scripts/demo-data/make_lakshmi_records.py
+    uv run --with pillow python scripts/demo-data/make_dhanam_records.py
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-OUT = Path(__file__).resolve().parents[2] / "samples" / "lakshmi-devi"
+OUT = Path(__file__).resolve().parents[2] / "samples" / "dhanam"
 FONTS = Path("C:/Windows/Fonts")
 W, H = 1240, 1754  # A4 at 150 dpi
 
@@ -26,7 +26,7 @@ SERIF, SERIF_B = "times.ttf", "timesbd.ttf"
 HAND = "segoepr.ttf"  # handwriting-style, still readable
 MONO = "consola.ttf"
 
-PATIENT = {"name": "Mrs. Lakshmi Devi", "dob": "10-08-1972", "sex": "F", "phone": "85085 08508",
+PATIENT = {"name": "Mrs. Dhanam", "dob": "10-08-1972", "sex": "F", "phone": "85085 08508",
            "address": "14, Demo Nagar, Peelamedu, Coimbatore 641004"}
 DISCLAIMER = "SYNTHETIC DEMO RECORD - FICTIONAL PATIENT AND PROVIDER - NOT FOR CLINICAL USE"
 
