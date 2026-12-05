@@ -134,6 +134,59 @@ function consolidateMedications(facts) {
   return { medications, pastMedications, conflicts };
 }
 
+// Common names for the same test, so "HbA1c" and "HbA1c (Glycated Haemoglobin)", or "TG" and
+// "Triglycerides", end up in one trend. Order matters: more specific patterns first.
+const LAB_ALIASES = [
+  ['hba1c', 'HbA1c', /hba1c|\ba1c\b|glycated|glycosylated/],
+  ['urine_acr', 'Urine albumin/creatinine ratio (ACR)', /albumin\s*\/?\s*creatinine|\bu?acr\b|microalbumin/],
+  ['egfr', 'eGFR', /\begfr\b/],
+  ['creatinine', 'Serum creatinine', /creatinine/],
+  ['vldl', 'VLDL cholesterol', /\bvldl\b/],
+  ['ldl', 'LDL cholesterol', /\bldl\b/],
+  ['hdl', 'HDL cholesterol', /\bhdl\b/],
+  ['tg', 'Triglycerides', /triglycer|\btg\b/],
+  ['total_chol', 'Total cholesterol', /total cholesterol|^cholesterol$|serum cholesterol/],
+  ['urea', 'Blood urea', /\burea\b|\bbun\b/],
+  ['capillary_glucose', null, /capillary|glucometer|\bcbg\b/],
+  ['ppbs', 'Post-meal blood glucose (2 hr)', /post.?prandial|\bppbs\b|\bppbg\b|\bpp (blood )?(glucose|sugar)|2 ?h(ou)?r/],
+  ['fbs', 'Fasting blood glucose', /\bfbs\b|\bfbg\b|fasting (blood |plasma )?(glucose|sugar)/],
+];
+function labKey(name) {
+  const n = String(name || '').toLowerCase();
+  for (const [key, label, re] of LAB_ALIASES) if (re.test(n)) return { key, label };
+  return { key: norm(name), label: null };
+}
+
+// Labs: one group per test (aliases merged), newest first, with the trend. A doctor's note that quotes
+// a lab value (same value within 45 days of the lab's own report) is folded into that reading.
+const QUOTE_WINDOW_MS = 45 * DAY_MS;
+function consolidateLabs(facts) {
+  const groups = new Map();
+  for (const f of facts.filter((x) => x.type === 'lab_result' && x.data?.name)) {
+    const { key, label } = labKey(f.data.name);
+    if (!groups.has(key)) groups.set(key, { label, entries: [] });
+    groups.get(key).entries.push(f);
+  }
+  return [...groups.values()].map(({ label, entries }) => {
+    // Lab reports first, oldest first, so a later doctor's note quoting the value is the one dropped.
+    const ordered = [...entries].sort((a, b) => ((b.documentKind === 'lab_report') - (a.documentKind === 'lab_report')) || (time(a.date) - time(b.date)));
+    const kept = [];
+    for (const e of ordered) {
+      const dup = kept.some((k) => norm(k.data.value) === norm(e.data.value) && Math.abs(time(k.date) - time(e.date)) <= QUOTE_WINDOW_MS);
+      if (!dup) kept.push(e);
+    }
+    kept.sort(byDateDesc);
+    const latest = kept[0];
+    const trend = kept.map((e) => ({ value: e.data.value, unit: e.data.unit || null, date: e.date, provider: e.provider }));
+    return {
+      name: label || latest.data.name,
+      aliases: [...new Set(entries.map((e) => e.data.name))],
+      latest: { value: latest.data.value, unit: latest.data.unit || null, flag: latest.data.flag || null, refRange: latest.data.refRange || null, date: latest.date, provider: latest.provider },
+      trend,
+    };
+  });
+}
+
 // Builds the consolidated patient history for one session.
 // verifiedOnly=true is used for the clinician view: only caregiver-confirmed or edited facts.
 async function buildHistory(session, { verifiedOnly = false } = {}) {
@@ -180,22 +233,7 @@ async function buildHistory(session, { verifiedOnly = false } = {}) {
 
   const { medications, pastMedications, conflicts } = consolidateMedications(facts);
 
-  // Labs: grouped by test, newest first, with the trend.
-  const labGroups = new Map();
-  for (const f of facts.filter((x) => x.type === 'lab_result')) {
-    const key = norm(f.data.name);
-    if (!labGroups.has(key)) labGroups.set(key, []);
-    labGroups.get(key).push(f);
-  }
-  const labs = [...labGroups.values()].map((entries) => {
-    entries.sort(byDateDesc);
-    const latest = entries[0];
-    return {
-      name: latest.data.name,
-      latest: { value: latest.data.value, unit: latest.data.unit || null, flag: latest.data.flag || null, refRange: latest.data.refRange || null, date: latest.date, provider: latest.provider },
-      trend: entries.map((e) => ({ value: e.data.value, date: e.date, provider: e.provider })),
-    };
-  });
+  const labs = consolidateLabs(facts);
 
   const uniqueByName = (type) => {
     const map = new Map();
@@ -247,4 +285,4 @@ async function buildHistory(session, { verifiedOnly = false } = {}) {
   };
 }
 
-module.exports = { buildHistory, consolidateMedications };
+module.exports = { buildHistory, consolidateMedications, consolidateLabs };
