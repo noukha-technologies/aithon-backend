@@ -21,6 +21,17 @@ const config = {
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || '',
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+
+  // CareBridge AI service (OCR/extraction + summaries). Empty URL = built-in mock answers.
+  aiServiceUrl: process.env.AI_SERVICE_URL || '',
+  aiServiceKey: process.env.AI_SERVICE_KEY || '',
+  aiMock: process.env.AI_MOCK === 'true',
+
+  // Base of the clinician share page; links look like {shareBaseUrl}/s/{token}.
+  shareBaseUrl: process.env.SHARE_BASE_URL || 'https://hackathon.noukha.in',
+
+  // Largest upload accepted (one scan or PDF).
+  maxUploadMb: Number(process.env.MAX_UPLOAD_MB) || 15,
 };
 
 config.isProduction = config.nodeEnv === 'production';
