@@ -101,8 +101,9 @@ History shape:
 ```
 { patient, session, summary,
   diagnoses[{name, date, provider}], allergies[], admissions[], procedures[], followups[],
-  medications[{name, dose, frequency, lastSeen, provider, hasConflict, sources[]}],
-  medicationConflicts[{name, variants[{dose, frequency, provider, date}], message}],
+  medications[{name, dose, frequency, lastSeen, provider, status:'current', hasConflict, sources[], history[{dose, frequency, provider, date, status, note}]}],   // current only
+  pastMedications[{...same fields, status:'stopped'|'not_continued', stoppedOn, stoppedBy, statusNote}],
+  medicationConflicts[{name, variants[{dose, frequency, provider, date}], message}],   // only different providers, current medicine, no stated dose change
   labs[{name, latest:{value, unit, flag, refRange, date, provider}, trend[]}],
   vitals[], timeline[{date, events[{type, title, detail, provider, documentId, verification}]}],
   gaps[], providers[{name, type}], documents[], counts }

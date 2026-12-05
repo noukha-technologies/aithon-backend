@@ -37,6 +37,7 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .flag.high,.flag.low,.flag.abnormal{background:var(--red-soft);color:var(--red)}
 .flag.normal{background:#e7f4ec;color:var(--ok)}
 .flag.conflict{background:var(--amber-soft);color:var(--amber)}
+.flag.past{background:#eef0f3;color:#555}
 .tl{border-left:2px solid var(--brand-soft);margin-left:6px;padding-left:16px}
 .tl .day{position:relative;margin-bottom:14px}
 .tl .day::before{content:"";position:absolute;left:-23px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--brand)}
@@ -101,7 +102,13 @@ function render(d) {
   const meds = (d.medications || []).map((m) => `<tr>
       <td><b>${esc(m.name)}</b>${m.hasConflict ? '<span class="flag conflict">Check dose</span>' : ''}</td>
       <td>${esc(m.dose || '')}</td><td>${esc(m.frequency || '')}</td>
-      <td class="meta">${esc(src(m.provider, m.lastSeen))}</td></tr>`).join('');
+      <td class="meta">${esc(src(m.provider, m.lastSeen))}${(m.history || []).length > 1
+        ? `<div>Earlier: ${m.history.slice(0, -1).map((h) => `${esc([h.dose, h.frequency].filter(Boolean).join(' '))} (${esc(src(h.provider, h.date))})`).join(', ')}</div>` : ''}</td></tr>`).join('');
+
+  const pastMeds = (d.pastMedications || []).map((m) => `<tr>
+      <td><b>${esc(m.name)}</b><span class="flag past">${m.status === 'stopped' ? 'Stopped' : 'Not on later list'}</span></td>
+      <td>${esc([m.dose, m.frequency].filter(Boolean).join(' '))}</td>
+      <td class="meta">${esc(m.statusNote || '')}</td></tr>`).join('');
 
   const labs = (d.labs || []).map((l) => {
     const t = (l.trend || []).length > 1 ? `<div class="meta">Earlier: ${(l.trend || []).slice(1).map((x) => `${esc(x.value)} (${esc(fmt(x.date))})`).join(', ')}</div>` : '';
@@ -154,6 +161,9 @@ function render(d) {
     <div class="card"><h2>Current medicines <small>latest record for each</small></h2>${meds
       ? `<div class="scroll"><table><thead><tr><th>Medicine</th><th>Dose</th><th>How often</th><th>Source</th></tr></thead><tbody>${meds}</tbody></table></div>`
       : '<p class="muted">No medicines recorded.</p>'}</div>
+
+    ${pastMeds ? `<div class="card"><h2>Past medicines <small>stopped, or not on a later list</small></h2>
+      <div class="scroll"><table><thead><tr><th>Medicine</th><th>Last dose</th><th>Why it is not current</th></tr></thead><tbody>${pastMeds}</tbody></table></div></div>` : ''}
 
     <div class="grid">
       <div class="card"><h2>Diagnoses</h2>${list(d.diagnoses || [], 'None recorded.')}</div>
