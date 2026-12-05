@@ -10,6 +10,7 @@ const router = express.Router();
 // Every auth route needs the database.
 router.use(requireDb);
 
+router.post('/otp/request', auth.requestOtp);
 router.post('/register', auth.register);
 router.post('/login', auth.login);
 router.post('/refresh', auth.refresh);

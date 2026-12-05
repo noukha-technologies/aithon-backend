@@ -43,7 +43,7 @@ async function call(method, path, body, auth = token) {
 async function register(tag) {
   const phone = `8${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
   testPhones.push(`+91${phone}`);
-  const r = await call('POST', '/auth/register', { name: tag, phone, age: 40, password: 'correct-horse-9' }, null);
+  const r = await call('POST', '/auth/register', { name: tag, phone, age: 40, otp: '1234' }, null);
   assert.ok([200, 201].includes(r.status), JSON.stringify(r.body));
   return r.body.access_token;
 }
